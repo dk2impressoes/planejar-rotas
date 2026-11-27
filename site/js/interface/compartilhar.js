@@ -83,7 +83,7 @@ export async function compartilharViagemCompleta(v) {
   const arquivo = new File([conteudo], 'viagem-planejar-rotas.json', { type: 'application/json' });
   if (arquivo.size > LIMITE_BYTES) return 'arquivo-grande';
   const { url } = textoDaRota(v);
-  const texto = 'Abra Planejar Rotas → Configurações e dados → Salvar, Importar ou Restaurar e escolha o arquivo recebido.'
+  const texto = 'Abra Planejar Rotas → Configurações → Salvar, Importar ou Restaurar e escolha o arquivo recebido.'
     + (url ? '\n\nVer a rota e as paradas no app:\n' + url : '');
   return compartilharArquivo(arquivo, 'Viagem completa', texto);
 }

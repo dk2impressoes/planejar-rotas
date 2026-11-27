@@ -242,7 +242,7 @@ function abrirCompartilhamento(v) {
       if (r === 'compartilhado') { janela.close(); return; }
       const mensagens = {
         copiado: 'Link e roteiro copiados. Cole na conversa do WhatsApp.',
-        baixado: 'Arquivo baixado. Anexe-o no WhatsApp. Quem receber pode importar pelo menu Configurações e dados.',
+        baixado: 'Arquivo baixado. Anexe-o no WhatsApp. Quem receber pode importar pelo menu Configurações.',
         'rota-invalida': 'Confira a origem, o destino e todas as paradas.',
         'baixado-roteiro': 'O roteiro completo foi baixado em texto. Anexe-o no WhatsApp.',
         'arquivo-grande': 'O arquivo ultrapassa o limite de 5 MB para importação.',
@@ -306,7 +306,7 @@ function vistaModo() {
     render();
   };
   return el('div', { class: 'estreito' },
-    ...cabecalho('Você vai ter internet durante a viagem?', 'Pode mudar depois em Configurações e dados.'),
+    ...cabecalho('Você vai ter internet durante a viagem?', 'Pode mudar depois em Configurações.'),
     estado.modoPelasConfiguracoes ? voltarConfiguracoes() : null,
     el('div', { class: 'cartao' },
       el('h2', {}, '📶 Sim, vou ter internet'),
@@ -330,7 +330,7 @@ async function vistaInicio() {
   return el('div', {},
     ...cabecalho(viagens.length ? 'Minhas viagens' : 'Vamos planejar sua viagem de carro'),
     estado.mensagem ? el('p', { class: 'aviso', role: 'status' }, estado.mensagem) : null,
-    precisaBackup ? el('p', { class: 'aviso' }, '⚠ Faz mais de 30 dias que você não salva uma cópia. Em Configurações e dados, use "Salvar, Importar ou Restaurar": se o navegador for limpo, as viagens podem ser apagadas.') : null,
+    precisaBackup ? el('p', { class: 'aviso' }, '⚠ Faz mais de 30 dias que você não salva uma cópia. Em Configurações, use "Salvar, Importar ou Restaurar": se o navegador for limpo, as viagens podem ser apagadas.') : null,
     viagens.length ? null : el('p', { class: 'intro' }, 'São 6 passos curtos: quando, para onde, carro, paradas, pessoas e o resumo com horários, combustível, pedágios e o que levar. Tudo fica salvo enquanto você preenche.'),
     nova,
     viagens.length >= 2 ? botao('💰 Histórico Gastos de Viagens',() => { estado.vista = 'comparar'; render({ trocaDeTela: true }); }, { classe: 'secundario largo' }) : null,
@@ -655,14 +655,14 @@ const ITENS_MENU = [
   ['Viagem atual', () => { if (estado.viagem) { abrirAssistente(estado.viagem.tela || 1); return true; } estado.vista = 'inicio'; }],
   ['Minhas viagens', () => { estado.vista = 'inicio'; estado.mensagem = ''; }],
   ['Preparar para viagem', () => { if (!estado.viagem) { estado.vista = 'inicio'; estado.mensagem = 'Abra uma viagem primeiro.'; return; } estado.vista = 'preparacao'; setTimeout(iniciarPreparacao); }],
-  ['Guia', () => { estado.vista = 'guia'; estado.avisoGuia = ''; }],
+  ['Configurações', () => { estado.vista = 'configuracoes'; }],
   ['Histórico Gastos de Viagens', () => { estado.vista = 'comparar'; }],
-  ['Configurações e dados', () => { estado.vista = 'configuracoes'; }],
   ['Sobre e avisos legais', () => { estado.vista = 'sobre'; }],
 ];
 const executarItemMenu = (acao) => { if (!acao()) render({ trocaDeTela: true }); };
 
 const ITENS_CONFIGURACOES = [
+  ['Guia', () => { estado.vista = 'guia'; estado.avisoGuia = ''; }],
   ['Modo online / offline', () => { estado.modoPelasConfiguracoes = true; estado.vista = 'modo'; }],
   ['Instalar aplicativo', () => { estado.vista = 'baixar'; }],
   ['Verificar atualização', () => { estado.vista = 'verificar'; render({ trocaDeTela: true }); verificarAtualizacoes(); return true; }],
@@ -671,13 +671,13 @@ const ITENS_CONFIGURACOES = [
 
 function vistaConfiguracoes() {
   return el('div', { class: 'estreito' },
-    ...cabecalho('Configurações e dados'),
+    ...cabecalho('Configurações'),
     el('ul', { class: 'menu-tela lista-simples' }, ...ITENS_CONFIGURACOES.map(([texto, acao]) =>
       el('li', {}, botao(texto, () => executarItemMenu(acao), { classe: 'secundario largo' })))));
 }
 
 function voltarConfiguracoes() {
-  return botao('← Configurações e dados', () => {
+  return botao('← Configurações', () => {
     estado.vista = 'configuracoes';
     render({ trocaDeTela: true });
   }, { classe: 'secundario' });
@@ -762,6 +762,7 @@ function vistaGuia() {
   };
   return el('div', { class: 'estreito' },
     ...cabecalho('Guia', 'Lugares para dormir, passear e comprar no caminho da sua viagem.'),
+    voltarConfiguracoes(),
     el('ul', { class: 'menu-tela lista-simples' },
       ...['Guia Hospedagem (em breve)', 'Guia Turísticos (em breve)', 'Guia de Compras'].map((nome) =>
         el('li', {}, botao(nome, escolher, { classe: 'secundario largo' })))),
