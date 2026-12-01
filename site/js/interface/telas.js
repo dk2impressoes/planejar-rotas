@@ -3,7 +3,7 @@
 // uma pergunta por bloco, valores padrão já preenchidos e o que é opcional ou técnico recolhido.
 import { el, campo, botao, anunciar, escolha, recolhido, explicar, reais, anexar, escrever } from './dom.js';
 import { derivados, validarVeiculo } from '../dominio/combustivel.js';
-import { novaParada, novoViajante, novoId, modeloListaIndividual, separadorDaLista, chaveItemLista, TELA } from '../dominio/viagem.js';
+import { novaParada, novoViajante, novoId, modeloListaIndividual, separadorDaLista, chaveItemLista, TELA, ehSimples } from '../dominio/viagem.js';
 import { FAIXAS, documentosDoViajante, idadeNaViagem, podeDirigirNaSaida, AVISO_FIXO } from '../dominio/documentos.js';
 import { EXPLICA } from './explicacoes.js';
 import { diasDaViagem, localParaUTC, dataValida, horaValida } from '../dominio/tempo.js';
@@ -220,6 +220,7 @@ const CATEGORIAS = [
   { valor: 'Automóvel', texto: 'Carro' },
   { valor: 'Automóvel com reboque', texto: 'Carro com reboque' },
   { valor: 'Motocicleta', texto: 'Moto' },
+  { valor: 'Utilitário', texto: 'Utilitário (caminhonete, van ou furgão)' },
 ];
 const COMBUSTIVEIS = [
   { valor: 'Diesel S10', texto: 'Diesel S10' },
@@ -240,9 +241,18 @@ export function telaCarro(ctx) {
       : `✔ Com o tanque como você vai sair, o carro anda cerca de ${Math.round(d.autonomiaInicial)} km antes de entrar na reserva.`;
   }
   atualizar();
+  if (ehSimples(v)) {
+    // Modo "Só percurso e pedágio": só o que muda a categoria do pedágio.
+    return el('div', {},
+      escolha({ id: 'v.categoria', explicacao: EXPLICA.veiculo, rotulo: 'Qual é o veículo?', opcoes: CATEGORIAS, valor: ve.categoria, erro: erros.categoria, aoMudar: mudar('categoria', true) }),
+      ve.categoria === 'Automóvel com reboque' ? campo({ id: 'v.eixos', explicacao: EXPLICA.eixos, rotulo: 'Quantos eixos tem o conjunto (carro + reboque)?', tipo: 'number', valor: ve.eixos, erro: erros.eixos, ajuda: 'Cada eixo é um par de rodas. Carro com reboque comum: 3 eixos.', attrs: { inputmode: 'numeric' }, aoMudar: mudar('eixos') }) : null,
+      ve.categoria === 'Utilitário' ? escolha({ id: 'v.rodagemDupla', explicacao: EXPLICA.rodagem, rotulo: 'As rodas traseiras são duplas (2 pneus de cada lado)?', opcoes: [{ valor: 'Não', texto: 'Não' }, { valor: 'Sim', texto: 'Sim' }], valor: ve.rodagemDupla || 'Não', erro: erros.rodagemDupla, aoMudar: mudar('rodagemDupla') }) : null,
+      el('p', { class: 'ajuda' }, 'O tipo de veículo serve para calcular o valor dos pedágios.'));
+  }
   return el('div', {},
     escolha({ id: 'v.categoria', explicacao: EXPLICA.veiculo, rotulo: 'Qual é o veículo?', opcoes: CATEGORIAS, valor: ve.categoria, erro: erros.categoria, aoMudar: mudar('categoria', true) }),
     ve.categoria === 'Automóvel com reboque' ? campo({ id: 'v.eixos', explicacao: EXPLICA.eixos, rotulo: 'Quantos eixos tem o conjunto (carro + reboque)?', tipo: 'number', valor: ve.eixos, erro: erros.eixos, ajuda: 'Cada eixo é um par de rodas. Carro com reboque comum: 3 eixos.', attrs: { inputmode: 'numeric' }, aoMudar: mudar('eixos') }) : null,
+    ve.categoria === 'Utilitário' ? escolha({ id: 'v.rodagemDupla', explicacao: EXPLICA.rodagem, rotulo: 'As rodas traseiras são duplas (2 pneus de cada lado)?', opcoes: [{ valor: 'Não', texto: 'Não' }, { valor: 'Sim', texto: 'Sim' }], valor: ve.rodagemDupla || 'Não', erro: erros.rodagemDupla, aoMudar: mudar('rodagemDupla') }) : null,
     escolha({ id: 'v.flex', explicacao: EXPLICA.flex, rotulo: 'O carro é flex (aceita etanol e gasolina)?', opcoes: [{ valor: 'Não', texto: 'Não' }, { valor: 'Sim', texto: 'Sim' }], valor: ve.flex, aoMudar: mudar('flex', true) }),
     escolha({ id: 'v.combustivel', explicacao: EXPLICA.combustivel, rotulo: ve.flex === 'Sim' ? 'Com qual combustível vai abastecer?' : 'Qual combustível ele usa?', opcoes: ve.flex === 'Sim' ? COMBUSTIVEIS.filter((c) => c.valor !== 'Diesel S10') : COMBUSTIVEIS, valor: ve.combustivel, erro: erros.combustivel, aoMudar: mudar('combustivel', true) }),
     ve.flex === 'Sim'

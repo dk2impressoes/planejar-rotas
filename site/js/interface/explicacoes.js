@@ -22,7 +22,8 @@ export const EXPLICA = {
   abastecerParada: ['Marque só se você já sabe que vai abastecer nesta parada.', 'Não precisa marcar para ter recomendação: no resumo, o app já mostra por volta de onde vai precisar abastecer.'],
 
   // Passo 4 — Carro
-  veiculo: 'O tipo de veículo muda o valor do pedágio. Carro com reboque paga mais, conforme o número de eixos.',
+  veiculo: 'O tipo de veículo muda o valor do pedágio. Carro com reboque paga mais, conforme o número de eixos. Moto costuma pagar metade (algumas rodovias não cobram). Utilitário com rodas simples paga como carro.',
+  rodagem: 'Rodagem dupla é quando cada lado do eixo traseiro tem 2 pneus, como em vans grandes e caminhões leves. Nesse caso o pedágio é de veículo comercial, mais caro que o do carro.',
   eixos: 'Eixo é cada par de rodas. Um carro tem 2 eixos; com um reboque de 1 eixo, o conjunto tem 3.',
   flex: 'Carro flex aceita etanol e gasolina. Em geral está escrito "flex" na traseira ou no manual.',
   combustivel: 'O combustível que você vai colocar no tanque. É usado para buscar o preço médio do estado e calcular o gasto.',

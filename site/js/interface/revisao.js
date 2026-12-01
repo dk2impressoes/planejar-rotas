@@ -3,7 +3,7 @@
 import { el, botao, selo, reais, km, litros, campo, recolhido, anunciar, lerDinheiro, formatarDinheiro, configurarCampoDinheiro } from './dom.js';
 import { formatarDataHora, formatarDuracao } from '../dominio/tempo.js';
 import { SITUACAO, COBRANCA } from '../dominio/situacao.js';
-import { pontosDaRota, separadorDaLista, TELA } from '../dominio/viagem.js';
+import { pontosDaRota, separadorDaLista, TELA, ehSimples } from '../dominio/viagem.js';
 import { distanciaM, localizarNaRota } from '../dominio/geo.js';
 import { situacaoDasBases } from '../servicos/bases.js';
 import { resumoAlternativas } from '../dominio/calculo.js';
@@ -631,6 +631,7 @@ function linhaSentido(r, v, s) {
 
 function resumoSimples(ctx, r) {
   const v = ctx.v;
+  const simples = ehSimples(v);
   const alimentacao = ['ida', 'volta'].flatMap((s) => v.paradas[s]).map((p) => p.custoAlimentacao).filter(Number.isFinite);
   const c = r.combustivel;
   const sim = c?.simulacao;
@@ -673,18 +674,29 @@ function resumoSimples(ctx, r) {
   return el('section', { class: 'resumo-cartao', 'aria-labelledby': 't-resumo' },
     el('h2', { id: 't-resumo' }, v.nome || `${v.origem?.cidade || v.origem?.nome || '?'} → ${v.destino?.cidade || v.destino?.nome || '?'}`),
     ctx.estadoRota.calculando ? el('p', { class: 'aviso', role: 'status' }, '⏳ Calculando o caminho… aguarde alguns segundos.') : null,
+    simples ? el('p', { class: 'destaque-mini' }, '🛣️ Viagem no modo "Só percurso e pedágio": distância, tempo e pedágios.') : null,
     linhaSentido(r, v, 'ida'),
     linhaSentido(r, v, 'volta'),
     el('dl', { class: 'resumo-numeros' },
       el('dt', {}, '📅 Duração'), el('dd', {}, r.dias ? `${r.dias} ${r.dias === 1 ? 'dia' : 'dias'}` : '—'),
       el('dt', {}, '📏 Distância total'), el('dd', {}, r.sentidos.ida.km + r.sentidos.volta.km ? km(r.sentidos.ida.km + r.sentidos.volta.km) : '—'),
-      el('dt', {}, '⛽ Combustível'), el('dd', {}, gasolina,
+      simples ? null : [el('dt', {}, '⛽ Combustível'), el('dd', {}, gasolina,
         c?.precoOrigem ? el('small', { class: 'linha-menor' }, 'Referência na origem: ', c.precoOrigem.premissa) : null,
         c?.precoOrigem && anpDesatualizada ? el('small', { class: 'linha-menor aviso' },
-          'Pesquisa da ANP desatualizada. Confira o preço do posto para melhorar a estimativa.') : null),
+          'Pesquisa da ANP desatualizada. Confira o preço do posto para melhorar a estimativa.') : null)],
       el('dt', {}, '🚧 Pedágios'), el('dd', {}, pedagio),
-      alimentacao.length ? [el('dt', {}, 'Alimentação nas paradas'), el('dd', {}, reais(alimentacao.reduce((total, valor) => total + valor, 0)))] : null),
+      !simples && alimentacao.length ? [el('dt', {}, 'Alimentação nas paradas'), el('dd', {}, reais(alimentacao.reduce((total, valor) => total + valor, 0)))] : null),
     el('p', { class: 'ajuda' }, 'Valores aproximados, sem trânsito em tempo real. Confira as regras e os preços antes de sair.'));
+}
+
+// Avisos que só existem no modo completo: rodízio sem dados, documentos e o que levar.
+function completoConferir(v, r, add) {
+  if (r.rodizio?.mensagem && !r.rodizio.alertas.length && r.rodizio.situacao === SITUACAO.INDISPONIVEL) add(false, `Rodízio: ${r.rodizio.mensagem}`, TELA.CARRO);
+  for (const pend of r.documentos.pendencias) add(false, pend, 5);
+  if (r.documentos.total && !r.documentos.concluida) add(false, `Documentos: ${r.documentos.feitos} de ${r.documentos.total} separados.`, 5);
+  const listas = v.listas.reduce((s, l) => [s[0] + l.itens.filter((i) => i.feito).length, s[1] + l.itens.length], [0, 0]);
+  if (v.escolhaLista !== 'ignorada' && listas[1] && listas[0] < listas[1]) add(false, `O que levar: ${listas[0]} de ${listas[1]} itens separados.`, 5);
+  if (v.escolhaLista !== 'ignorada' && v.separacao?.modo === 'uma_pessoa' && !v.viajantes.some((p) => p.id === v.separacao.responsavelId)) add(false, 'O que levar: escolha quem vai separar as coisas de todos.', 5);
 }
 
 function oQueConferir(ctx, r) {
@@ -696,12 +708,7 @@ function oQueConferir(ctx, r) {
     if (a.tipo === 'Combustível') add(a.nivel === 'grave', `${a.tipo}: ${a.mensagem}`, TELA.PARADAS, 'Marcar parada para abastecer');
     else add(a.nivel === 'grave', `${a.tipo}: ${a.mensagem}`, a.tipo === 'Rodízio' ? 1 : null, 'Mudar horário');
   }
-  if (r.rodizio?.mensagem && !r.rodizio.alertas.length && r.rodizio.situacao === SITUACAO.INDISPONIVEL) add(false, `Rodízio: ${r.rodizio.mensagem}`, TELA.CARRO);
-  for (const pend of r.documentos.pendencias) add(false, pend, 5);
-  if (r.documentos.total && !r.documentos.concluida) add(false, `Documentos: ${r.documentos.feitos} de ${r.documentos.total} separados.`, 5);
-  const listas = v.listas.reduce((s, l) => [s[0] + l.itens.filter((i) => i.feito).length, s[1] + l.itens.length], [0, 0]);
-  if (v.escolhaLista !== 'ignorada' && listas[1] && listas[0] < listas[1]) add(false, `O que levar: ${listas[0]} de ${listas[1]} itens separados.`, 5);
-  if (v.escolhaLista !== 'ignorada' && v.separacao?.modo === 'uma_pessoa' && !v.viajantes.some((p) => p.id === v.separacao.responsavelId)) add(false, 'O que levar: escolha quem vai separar as coisas de todos.', 5);
+  if (!ehSimples(v)) completoConferir(v, r, add);
   const semValor = r.pedagios?.desconhecidas?.length || 0;
   if (semValor) add(false, `Pedágios: ${semValor} ${semValor === 1 ? 'praça' : 'praças'} no caminho sem valor na base, então o total de pedágios está incompleto. Se souber o valor, informe em "Pedágios → Ver detalhes e corrigir valores".`, null);
   if (v.preparacao?.desatualizada) add(false, 'Você mudou a viagem depois de preparar para usar sem internet: prepare de novo.', null);
@@ -720,6 +727,7 @@ export function tela6(ctx) {
   const v = ctx.v;
   const prep = v.preparacao || {};
   const congelada = congelamentoValido(v);
+  const simples = ehSimples(v);
   return el('div', { class: 'revisao' },
     el('p', { class: 'aviso-curto' }, AVISO_CURTO),
     congelada ? el('p', { class: 'destaque-mini' }, v.basesCongeladas
@@ -727,7 +735,7 @@ export function tela6(ctx) {
       : `🔒 Viagem terminada: o histórico de gastos guarda os totais de ${isoParaBr(v.congelado.em.slice(0, 10))}. Os detalhes abaixo usam os dados de hoje.`) : null,
     resumoSimples(ctx, r),
     ctx.compartilhar ? botao('📤 Compartilhar viagem', ctx.compartilhar, { classe: 'largo secundario nao-imprimir' }) : null,
-    r.combustivel?.simulacao ? el('section', { class: 'onde-abastecer', 'aria-labelledby': 't-abastecer' },
+    !simples && r.combustivel?.simulacao ? el('section', { class: 'onde-abastecer', 'aria-labelledby': 't-abastecer' },
       el('h2', { id: 't-abastecer' }, '⛽ Onde abastecer'),
       blocoAbastecer(ctx, r, { resumo: true }),
       botaoAtualizar(ctx, 'Buscar preços atualizados', { base: 'anp' })) : null,
@@ -739,14 +747,14 @@ export function tela6(ctx) {
       el('p', { class: 'ajuda' }, 'Sem internet: ', selo(prep.estado === 'pronto' && !prep.desatualizada ? SITUACAO.CONFIRMADO : (prep.desatualizada ? SITUACAO.DESATUALIZADO : SITUACAO.INDISPONIVEL), prep.desatualizada ? 'precisa preparar de novo' : prep.estado === 'pronto' ? 'pronto' : 'ainda não preparado'))),
     el('h2', { class: 'titulo-detalhes' }, 'Detalhes (toque para abrir)'),
     recolhido('d-desenho', '🗺️ Desenho do caminho', esboco(r) || el('p', {}, 'O desenho aparece com internet, depois que o caminho for calculado.')),
-    recolhido('d-horarios', '🕒 Horários de cada trecho e descansos',
-      bloco('Itinerário', TELA.PARADAS, ctx, tabelaItinerario(r, 'ida'), tabelaItinerario(r, 'volta'), el('p', { class: 'ajuda' }, 'Estimativa sem trânsito em tempo real. Cada horário está no fuso do lugar.'), blocoDescansos(r))),
-    recolhido('d-combustivel', '⛽ Combustível: onde abastecer e como foi calculado', blocoCombustivel(ctx, r)),
+    recolhido('d-horarios', simples ? '🕒 Horários de cada trecho' : '🕒 Horários de cada trecho e descansos',
+      bloco('Itinerário', simples ? TELA.QUANDO : TELA.PARADAS, ctx, tabelaItinerario(r, 'ida'), tabelaItinerario(r, 'volta'), el('p', { class: 'ajuda' }, 'Estimativa sem trânsito em tempo real. Cada horário está no fuso do lugar.'), simples ? null : blocoDescansos(r))),
+    simples ? null : recolhido('d-combustivel', '⛽ Combustível: onde abastecer e como foi calculado', blocoCombustivel(ctx, r)),
     recolhido('d-pedagios', '🚧 Pedágios: lista das praças', blocoPedagios(ctx, r)),
-    recolhido('d-rodizio', '🚦 Rodízio de São Paulo', blocoRodizio(ctx, r)),
-    recolhido('d-docs', '🪪 Documentos e o que levar', blocoDocumentos(ctx, r), blocoListas(ctx)),
+    simples ? null : recolhido('d-rodizio', '🚦 Rodízio de São Paulo', blocoRodizio(ctx, r)),
+    simples ? null : recolhido('d-docs', '🪪 Documentos e o que levar', blocoDocumentos(ctx, r), blocoListas(ctx)),
     recolhido('d-tecnico', '⚙️ Informações técnicas', blocoBases(ctx),
-      botaoAtualizar(ctx, 'Buscar dados atualizados (preços, pedágios, feriados, rodízio)'),
+      botaoAtualizar(ctx, simples ? 'Buscar dados atualizados (pedágios e feriados)' : 'Buscar dados atualizados (preços, pedágios, feriados, rodízio)'),
       el('p', { class: 'ajuda' }, `Resultados calculados com a revisão ${r.revisao_entrada} dos dados da viagem e o conjunto de bases ${r.versao_bases || 'indisponível'}.`),
       el('div', { class: 'acoes nao-imprimir' },
         botao('Salvar agora', () => ctx.salvarAgora(), { classe: 'secundario pequeno' }),

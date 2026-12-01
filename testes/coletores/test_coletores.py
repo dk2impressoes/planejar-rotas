@@ -13,7 +13,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "scripts"))
 os.environ["DATA_HOJE"] = "2026-11-23"
 
 import coleta_comum  # noqa: E402
-from atualizar_anp import PADRAO_POSTOS, achar_links, conferir_variacao, extrair_precos, precos_por_municipio  # noqa: E402
+from atualizar_anp import PADRAO, PADRAO_POSTOS, _nomes_semana, achar_links, conferir_variacao, extrair_precos, precos_por_municipio, semanas_seguintes  # noqa: E402
 from atualizar_feriados import feriados_do_ano, gerar as gerar_feriados, pascoa  # noqa: E402
 from atualizar_pedagios import (juntar_antt, ler_csv, montar, pontos_antt, pontos_semparar, rodovia_padrao,  # noqa: E402
                                 tolerancia_m, url_do_csv)
@@ -507,6 +507,21 @@ class Gravacao(unittest.TestCase):
             self.assertFalse((Path(tmp) / "a.md").exists())
             coleta_comum.executar("x", falha)
             self.assertIn("2 vezes seguidas", (Path(tmp) / "a.md").read_text(encoding="utf-8"))
+
+
+class TestePlanoBAnp(unittest.TestCase):
+    def test_nomes_cobrem_o_formato_misturado_da_anp(self):
+        nomes = _nomes_semana("resumo_semanal_lpc_", date(2026, 11, 15), date(2026, 11, 21))
+        self.assertIn("resumo_semanal_lpc_2026_11_15_2026-11-21.xlsx", nomes)
+        self.assertIn("resumo_semanal_lpc_2026-11-15_2026-11-21.xlsx", nomes)
+        self.assertEqual(len(nomes), len(set(nomes)))
+        self.assertTrue(all(PADRAO.search(n) for n in nomes))
+
+    def test_semanas_seguintes_de_domingo_a_sabado(self):
+        semanas = semanas_seguintes("2020-01-04", 2)
+        self.assertEqual(semanas[0], (date(2020, 1, 12), date(2020, 1, 18)))
+        self.assertEqual(semanas[1], (date(2020, 1, 5), date(2020, 1, 11)))
+        self.assertEqual(semanas_seguintes(None, 3), [])
 
 
 if __name__ == "__main__":

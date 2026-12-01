@@ -22,13 +22,14 @@ Get-ChildItem -Path $Site -Recurse -File | Sort-Object FullName | ForEach-Object
 }
 $hashApp = -join ($arquivos | Where-Object { $_.tipo -eq 'app' } | ForEach-Object { $_.sha256 })
 $build = -join ($sha.ComputeHash([System.Text.Encoding]::UTF8.GetBytes($hashApp)) | Select-Object -First 6 | ForEach-Object { $_.ToString('x2') })
-$cacheApp = "app-v13.0.0-$build"
+$versaoApp = ([regex]::Match([System.IO.File]::ReadAllText((Join-Path $Site 'js\offline\preparacao.js')), "VERSAO_APP = '([^']+)'")).Groups[1].Value
+$cacheApp = "app-v$versaoApp-$build"
 $swArq = Join-Path $Site 'sw.js'
 $sw = [System.IO.File]::ReadAllText($swArq) -replace "const CACHE = '[^']*';", "const CACHE = '$cacheApp';"
 [System.IO.File]::WriteAllText($swArq, $sw, (New-Object System.Text.UTF8Encoding($false)))
 $conjunto = -join ($sha.ComputeHash([System.Text.Encoding]::UTF8.GetBytes($hashDados)) | Select-Object -First 6 | ForEach-Object { $_.ToString('x2') })
 $manifesto = [ordered]@{
-  versao_app = '13.0.0'
+  versao_app = $versaoApp
   versao_conjunto = "$(Get-Date -Format 'yyyy.MM.dd')-$conjunto"
   cache_app = $cacheApp
   gerado_em = (Get-Date).ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ssZ')

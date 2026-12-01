@@ -14,6 +14,7 @@ import os
 import sys
 import time
 import unicodedata
+import urllib.error
 import urllib.request
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
@@ -66,17 +67,25 @@ def uf_de(texto: str) -> str | None:
     return UF_POR_NOME.get(t)
 
 
-def baixar(url: str, cabecalhos: dict | None = None) -> bytes:
-    """GET com espera máxima e novas tentativas com intervalo crescente."""
+def baixar(url: str, cabecalhos: dict | None = None, tentativas: int | None = None, pausa_s: float = 5) -> bytes:
+    """GET com espera máxima e novas tentativas com intervalo crescente.
+
+    Um 404 (arquivo que não existe) não é repetido: só quedas de conexão e erros do servidor."""
     ultimo = None
-    for i in range(CONFIG["tentativas"]):
+    total = tentativas or CONFIG["tentativas"]
+    for i in range(total):
         try:
             req = urllib.request.Request(url, headers={"User-Agent": CONFIG["agente"], **(cabecalhos or {})})
             with urllib.request.urlopen(req, timeout=CONFIG["espera_s"]) as r:
                 return r.read()
+        except urllib.error.HTTPError as e:
+            ultimo = e
+            if e.code in (403, 404, 410):
+                break
         except Exception as e:  # noqa: BLE001 - qualquer falha de rede conta como tentativa
             ultimo = e
-            time.sleep(2 ** i * 5)
+        if i < total - 1:
+            time.sleep(2 ** i * pausa_s)
     raise ConnectionError(f"{url}: {ultimo}")
 
 

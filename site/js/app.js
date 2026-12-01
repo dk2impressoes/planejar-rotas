@@ -10,7 +10,7 @@ import { exportar, conferirImportacao, AVISO_EXPORTACAO } from './armazenamento/
 import { atualizarBases, carregarBases } from './servicos/bases.js';
 import { calcularRota } from './servicos/roteador.js';
 import { configurarLimites, online } from './servicos/http.js';
-import { novaViagem, validarTela, registrarAlteracao, chaveRota, pontosDaRota, novoId, viagemConcluida } from './dominio/viagem.js';
+import { novaViagem, validarTela, registrarAlteracao, chaveRota, pontosDaRota, novoId, viagemConcluida, MODO, ehSimples, telasDoModo, telaPermitida } from './dominio/viagem.js';
 import { localizarNaRota } from './dominio/geo.js';
 import { reverso } from './servicos/buscador.js';
 import { calcularViagem, validarPrecos, precoAutomatico } from './dominio/calculo.js';
@@ -23,8 +23,9 @@ import { SITUACAO } from './dominio/situacao.js';
 import { preparar, FUNCIONA_OFFLINE, NAO_FUNCIONA_OFFLINE, VERSAO_APP } from './offline/preparacao.js';
 
 import { VERSAO_TERMOS, DATA_TERMOS, TERMOS, PRIVACIDADE, textoJuridico } from './interface/termos.js';
+import { NOVIDADES, novidadesDesde } from './interface/novidades.js';
 export { VERSAO_TERMOS };
-const TITULOS = ['Quando você vai viajar?', 'De onde sai e para onde vai?', 'Sobre o carro', 'Vai parar no caminho?', 'Quem vai viajar?', 'Resumo da viagem'];
+const TITULOS = ['Quando você vai viajar?', 'De onde sai e para onde vai?', 'Sobre o veículo', 'Vai parar no caminho?', 'Quem vai viajar?', 'Resumo da viagem'];
 const TELAS = [tela1, tela2, telaCarro, telaParadas, tela5, tela6]; // ordem = TELA em dominio/viagem.js
 
 const estado = {
@@ -335,6 +336,41 @@ function abrirCompartilhamento(v) {
   janela.showModal();
 }
 
+// ---------- Escolha do modo, a cada viagem nova ----------
+function vistaEscolherModo() {
+  const comecar = async (modo) => { await novaViagemAtual(modo); abrirAssistente(1); };
+  return el('div', { class: 'estreito' },
+    ...cabecalho('Como você quer planejar esta viagem?', 'A escolha vale para esta viagem e não muda depois. Para usar o outro jeito, comece outra viagem.'),
+    el('div', { class: 'cartao' },
+      el('h2', {}, '🧭 Completo, com sugestões'),
+      el('p', {}, 'Percurso e pedágios, mais combustível e onde abastecer, paradas e descansos, rodízio de São Paulo, passageiros, documentos e o que levar. São 6 passos.'),
+      botao('Planejar completo', () => comecar(MODO.COMPLETO), { classe: 'largo' })),
+    el('div', { class: 'cartao' },
+      el('h2', {}, '🛣️ Só percurso e pedágio'),
+      el('p', {}, 'Só o caminho de ida e volta: distância, tempo e pedágios. São 4 passos: quando, para onde, tipo de veículo e o resumo.'),
+      botao('Planejar só percurso e pedágio', () => comecar(MODO.SIMPLES), { classe: 'secundario largo' })),
+    botao('← Minhas viagens', () => { estado.vista = 'inicio'; render({ trocaDeTela: true }); }, { classe: 'secundario' }));
+}
+
+// ---------- Novidades: primeira tela depois de uma atualização do app ----------
+function listaNovidades(n) {
+  return el('ul', { class: 'cartao lista-simples' }, ...n.itens.map((t) => el('li', {}, t)));
+}
+
+function vistaNovidades() {
+  const lista = estado.novidades?.length ? estado.novidades : [NOVIDADES[0]];
+  const varias = lista.length > 1;
+  return el('div', { class: 'estreito' },
+    ...cabecalho('O app foi atualizado!', varias
+      ? `Veja o que mudou desde a última vez que você abriu o app. Versão atual: ${VERSAO_APP}. Suas viagens continuam salvas.`
+      : `Veja o que mudou na versão ${lista[0].versao} (${isoParaBr(lista[0].data)}). Suas viagens continuam salvas.`),
+    ...lista.flatMap((n) => [varias ? el('h2', {}, `Versão ${n.versao} (${isoParaBr(n.data)})`) : null, listaNovidades(n)]),
+    botao('Continuar', async () => {
+      await meta('versaoVista', VERSAO_APP);
+      await seguirAbertura();
+    }, { classe: 'largo' }));
+}
+
 function vistaTermos() {
   let marcado = false;
   const continuar = botao('Aceitar e começar', async () => {
@@ -394,12 +430,12 @@ async function vistaInicio() {
   const ultimoBackup = await meta('ultimoBackup');
   const primeiroUso = await meta('primeiroUso');
   const precisaBackup = viagens.length && Date.now() - Date.parse(ultimoBackup || primeiroUso || new Date().toISOString()) > 30 * 86400000;
-  const nova = botao(viagens.length ? '+ Planejar outra viagem' : 'Começar a planejar', async () => { await novaViagemAtual(); abrirAssistente(1); }, { classe: 'largo' });
+  const nova = botao(viagens.length ? '+ Planejar outra viagem' : 'Começar a planejar', () => { estado.vista = 'escolher-modo'; render({ trocaDeTela: true }); }, { classe: 'largo' });
   return el('div', {},
-    ...cabecalho(viagens.length ? 'Minhas viagens' : 'Vamos planejar sua viagem de carro'),
+    ...cabecalho(viagens.length ? 'Minhas viagens' : 'Vamos planejar sua viagem'),
     estado.mensagem ? el('p', { class: 'aviso', role: 'status' }, estado.mensagem) : null,
     precisaBackup ? el('p', { class: 'aviso' }, '⚠ Faz mais de 30 dias que você não salva uma cópia. Em Configurações, use "Salvar, Importar ou Restaurar": se o navegador for limpo, as viagens podem ser apagadas.') : null,
-    viagens.length ? null : el('p', { class: 'intro' }, 'São 6 passos curtos: quando, para onde, carro, paradas, pessoas e o resumo com horários, combustível, pedágios e o que levar. Tudo fica salvo enquanto você preenche.'),
+    viagens.length ? null : el('p', { class: 'intro' }, 'Escolha como quer planejar: só o percurso com os pedágios, em 4 passos, ou a viagem completa, com combustível, paradas, pessoas e o que levar. Tudo fica salvo enquanto você preenche.'),
     nova,
     viagens.length >= 2 ? botao('💰 Histórico Gastos de Viagens',() => { estado.vista = 'comparar'; render({ trocaDeTela: true }); }, { classe: 'secundario largo' }) : null,
     viagens.length ? el('ul', { class: 'lista-cartoes' }, ...viagens.map((v) => {
@@ -408,7 +444,7 @@ async function vistaInicio() {
       const datas = v.datas.ida.data ? `Ida ${isoParaBr(v.datas.ida.data)}${v.datas.volta.data ? ` · volta ${isoParaBr(v.datas.volta.data)}` : ''}` : 'Datas ainda não preenchidas';
       return el('li', { class: 'cartao' },
         el('h2', {}, v.nome || `${v.origem?.cidade || v.origem?.nome || '?'} → ${v.destino?.cidade || v.destino?.nome || '?'}`),
-        el('p', {}, `${datas} · ${v.tela >= 6 ? 'pronta para conferir' : `parou no passo ${v.tela} de 6`}`),
+        el('p', {}, `${ehSimples(v) ? 'Só percurso e pedágio' : 'Completa'} · ${datas} · ${v.tela >= 6 ? 'pronta para conferir' : `parou no passo ${telasDoModo(v).indexOf(telaPermitida(v, v.tela)) + 1} de ${telasDoModo(v).length}`}`),
         p.estado === 'pronto' ? el('p', {}, p.desatualizada ? selo(SITUACAO.DESATUALIZADO, 'Preparação desatualizada') : selo(SITUACAO.CONFIRMADO, `Pronto para usar sem internet — preparado em ${formatarDataHora(p.preparado_em, 'America/Sao_Paulo')}`)) : null,
         velha ? el('p', { class: 'aviso' }, '⚠ Preparada há mais de 7 dias: prepare de novo antes de sair.') : null,
         el('div', { class: 'acoes' },
@@ -469,8 +505,11 @@ function vistaAssistente() {
     setTimeout(() => buscarCidadesRecomendadas(ctx.resultado), 0);
   }
   const conteudo = TELAS[n - 1](ctx);
+  const passos = telasDoModo(v);
+  const passo = passos.indexOf(n);
+  const proxima = passos[passo + 1];
   const nav = el('div', { class: 'navegacao nao-imprimir' },
-    n > 1 ? botao('← Voltar', () => abrirAssistente(n - 1), { classe: 'secundario' }) : null,
+    passo > 0 ? botao('← Voltar', () => abrirAssistente(passos[passo - 1]), { classe: 'secundario' }) : null,
     n === 5 && estado.parteTela5 === 'listas' ? botao('Ignorar a lista e continuar', () => avancar('ignorada'), { classe: 'secundario' }) : null,
     n < 6 ? botao(n === 5 ? (estado.parteTela5 === 'listas' ? 'Usar a lista e continuar →' : 'Ver o que levar →') : 'Continuar →',
       () => avancar('usada')) : null);
@@ -493,12 +532,12 @@ function vistaAssistente() {
       v.escolhaLista = escolha;
       registrarAlteracao(v);
     }
-    abrirAssistente(n + 1);
+    abrirAssistente(proxima);
   }
   // Depois de uma tentativa de avançar, os erros são refeitos quando um campo perde o foco.
   const raiz = el('div', {},
-    el('p', { class: 'progresso nao-imprimir' }, `Tela ${n} de 6`),
-    el('progress', { max: 6, value: n, class: 'nao-imprimir', 'aria-label': `Tela ${n} de 6` }),
+    el('p', { class: 'progresso nao-imprimir' }, `Passo ${passo + 1} de ${passos.length}${ehSimples(v) ? ' · só percurso e pedágio' : ''}`),
+    el('progress', { max: passos.length, value: passo + 1, class: 'nao-imprimir', 'aria-label': `Passo ${passo + 1} de ${passos.length}` }),
     ...cabecalho(TITULOS[n - 1]),
     conteudo, nav);
   if (tentou) raiz.addEventListener('change', () => render());
@@ -624,6 +663,7 @@ function vistaSobre() {
   return el('div', { class: 'estreito' },
     ...cabecalho('Sobre e avisos legais', `Versão ${VERSAO_APP} · Termos ${VERSAO_TERMOS} (${isoParaBr(DATA_TERMOS)})`),
     el('p', {}, AVISO_CURTO),
+    recolhido('s-novidades', 'Novidades das versões', ...NOVIDADES.flatMap((n) => [el('h3', {}, `Versão ${n.versao} (${isoParaBr(n.data)})`), listaNovidades(n)])),
     recolhido('s-termos', `Termos de Uso e isenção de responsabilidade (versão ${VERSAO_TERMOS})`, textoJuridico(TERMOS)),
     recolhido('s-privacidade', 'Aviso de Privacidade', textoJuridico(PRIVACIDADE)),
     el('p', {}, 'Gratuito, sem anúncios e sem login. O Grupo DK² não tem acesso aos seus dados pessoais: nenhum dado pessoal é enviado a servidores do Grupo DK².'),
@@ -664,8 +704,8 @@ async function baixarExportacao(viagens) {
   anunciar(`Arquivo exportado. ${AVISO_EXPORTACAO}`);
 }
 
-async function novaViagemAtual() {
-  estado.viagem = novaViagem();
+async function novaViagemAtual(modo = MODO.COMPLETO) {
+  estado.viagem = novaViagem(modo);
   estado.tentou = {};
   estado.estadoRota = {};
   await salvar();
@@ -673,6 +713,7 @@ async function novaViagemAtual() {
 }
 
 function abrirAssistente(tela) {
+  tela = telaPermitida(estado.viagem, tela); // no modo simples, telas de paradas e pessoas não existem
   if (tela === 5) estado.parteTela5 = 'pessoas';
   estado.vista = 'assistente';
   estado.viagem.tela = tela;
@@ -694,6 +735,8 @@ function render({ foco, trocaDeTela } = {}) {
     const m = principal();
     let conteudo;
     switch (estado.vista) {
+      case 'novidades': conteudo = vistaNovidades(); break;
+      case 'escolher-modo': conteudo = vistaEscolherModo(); break;
       case 'termos': conteudo = vistaTermos(); break;
       case 'modo': conteudo = vistaModo(); break;
       case 'inicio': conteudo = await vistaInicio(); break;
@@ -987,6 +1030,21 @@ async function iniciar() {
     try { estado.viagemRecebida = await lerViagemCompartilhada(location.hash); }
     catch { estado.erroViagemRecebida = 'Não foi possível abrir o link. Se você recebeu um arquivo, escolha-o abaixo.'; }
   }
+  // Depois de uma atualização, a primeira tela mostra as novidades (só para quem já usava o app).
+  const aceite = await meta('aceite');
+  const versaoVista = await meta('versaoVista');
+  if (!aceite) await meta('versaoVista', VERSAO_APP); // primeiro uso: nada mudou para esta pessoa
+  else if (versaoVista !== VERSAO_APP && novidadesDesde(versaoVista, VERSAO_APP).length) {
+    estado.novidades = novidadesDesde(versaoVista, VERSAO_APP);
+    estado.vista = 'novidades';
+    render({ trocaDeTela: true });
+    return;
+  }
+  await seguirAbertura();
+}
+
+// Escolhe a tela de abertura: termos, importação, modo, menu, rascunho ou "Minhas viagens".
+async function seguirAbertura() {
   const aceite = await meta('aceite');
   if (!aceite || aceite.versao !== VERSAO_TERMOS) { estado.vista = 'termos'; estado.termosAtualizados = Boolean(aceite); }
   else if (ehImportacaoDireta(location.hash)) estado.vista = 'importacao-direta';

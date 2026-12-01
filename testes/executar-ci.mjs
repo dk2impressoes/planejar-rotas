@@ -13,7 +13,8 @@ const servidor = createServer(async (req, res) => {
   if (!caminho.startsWith(raiz)) { res.writeHead(403).end(); return; }
   try {
     const arq = caminho.endsWith('\\') || caminho.endsWith('/') ? join(caminho, 'index.html') : caminho;
-    res.writeHead(200, { 'Content-Type': tipos[extname(arq)] || 'application/octet-stream' }).end(await readFile(arq));
+    const conteudo = await readFile(arq); // lê antes de responder: arquivo ausente vira 404, sem derrubar o servidor
+    res.writeHead(200, { 'Content-Type': tipos[extname(arq)] || 'application/octet-stream' }).end(conteudo);
   } catch { res.writeHead(404).end(); }
 }).listen(8099);
 

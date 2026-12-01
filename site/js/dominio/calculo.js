@@ -9,7 +9,7 @@ import { situacaoDocumentos, AVISO_FIXO } from './documentos.js';
 import { sugerirDescansos } from './descanso.js';
 import { pontoNoPercurso, chavePonto } from './geo.js';
 import { SITUACAO, piorSituacao } from './situacao.js';
-import { chaveRota, partidaUTC, fusoDe, pontosDaRota, TELA } from './viagem.js';
+import { chaveRota, partidaUTC, fusoDe, pontosDaRota, TELA, ehSimples } from './viagem.js';
 
 export const SENTIDOS = ['ida', 'volta'];
 
@@ -206,14 +206,16 @@ export function calcularViagem(v, bases, hojeISO = new Date().toISOString()) {
     r.duracaoParcial = !volta.chegadaUTC;
   }
 
-  // Combustível.
-  const temTrechos = ida.trechos.length && volta.trechos.length;
+  // Combustível (fora do modo simples, que mostra só percurso e pedágio).
+  const simples = ehSimples(v);
+  r.modo = simples ? 'simples' : 'completo';
+  const temTrechos = !simples && ida.trechos.length && volta.trechos.length;
   const v0 = v.veiculo;
   const anpOrigem = precoAutomatico(bases, v0.combustivel, v.origem);
   const custoInicial = v0.precoUltimo !== null && v0.precoUltimo !== '' && Number(v0.precoUltimo) >= 0
     ? { valor: Number(v0.precoUltimo), situacao: SITUACAO.MANUAL, premissa: 'Preço do último abastecimento antes da viagem, informado pelo usuário.' }
     : anpOrigem ? { ...anpOrigem, premissa: `Custo do que já está no tanque estimado pelo ${anpOrigem.premissa}` } : null;
-  r.combustivel = { derivados: derivados(v0), custoInicial, precoOrigem: anpOrigem };
+  r.combustivel = simples ? null : { derivados: derivados(v0), custoInicial, precoOrigem: anpOrigem };
   if (temTrechos) {
     // Onde fica, quando passa e quanto custa cada ponto de abastecimento recomendado.
     const lugares = v.lugaresSugeridos || {};
@@ -274,7 +276,7 @@ export function calcularViagem(v, bases, hojeISO = new Date().toISOString()) {
     if (sim.inviavel) r.alertas.push({ tipo: 'Combustível', nivel: 'grave', mensagem: sim.inviavel.mensagem, km: sim.inviavel.km });
     r.erros.push(...sim.erros);
   }
-  if (v0.flex === 'Sim') {
+  if (!simples && v0.flex === 'Sim') {
     const e = precoAutomatico(bases, 'Etanol', v.origem), g = precoAutomatico(bases, 'Gasolina comum', v.origem);
     r.combustivel.flex = compararFlex({ precoEtanol: e?.valor, precoGasolina: g?.valor, consumoEtanol: v0.consumoEtanol, consumoGasolina: v0.consumoGasolina });
   }
@@ -304,7 +306,7 @@ export function calcularViagem(v, bases, hojeISO = new Date().toISOString()) {
     margemMin: v0.margemRodizioMin,
     hojeISO,
   });
-  for (const a of r.rodizio.alertas) r.alertas.push({ tipo: 'Rodízio', nivel: a.tipo === 'rodizio' ? 'grave' : 'atenção', mensagem: a.mensagem });
+  if (!simples) for (const a of r.rodizio.alertas) r.alertas.push({ tipo: 'Rodízio', nivel: a.tipo === 'rodizio' ? 'grave' : 'atenção', mensagem: a.mensagem });
 
   // Documentos.
   const inicio = v.datas.ida.data, fim = v.datas.volta.data;

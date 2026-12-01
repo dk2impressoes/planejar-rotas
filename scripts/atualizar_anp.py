@@ -13,7 +13,7 @@ import html
 import io
 import os
 import re
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from urllib.parse import unquote, urljoin
 
 from coleta_comum import CONFIG, DADOS, Anomalia, avisar, baixar, cabecalho, executar, gravar_base, ler_json, normalizar, uf_de
@@ -31,6 +31,49 @@ COLUNAS = {
 
 
 PADRAO_POSTOS = re.compile(CFG["padrao_postos"], re.IGNORECASE)
+
+
+def baixar_anp(url: str) -> bytes:
+    """O site da ANP (gov.br) às vezes derruba a conexão de robôs: mais tentativas, pausas maiores e cabeçalhos de navegador."""
+    return baixar(url, CFG.get("cabecalhos"), CFG.get("tentativas"), CFG.get("pausa_s", 5))
+
+
+def _nomes_semana(prefixo: str, inicio: date, fim: date) -> list[str]:
+    """A ANP já publicou o mesmo arquivo com '_' e '-' misturados (ex.: resumo_semanal_lpc_2026_11_15_2026-11-21.xlsx)."""
+    nomes = []
+    for s1 in ("_", "-"):
+        for s2 in ("_", "-"):
+            for sep in ("_", "-"):
+                nome = f"{prefixo}{inicio.strftime(f'%Y{s1}%m{s1}%d')}{sep}{fim.strftime(f'%Y{s2}%m{s2}%d')}.xlsx"
+                if nome not in nomes:
+                    nomes.append(nome)
+    return nomes
+
+
+def semanas_seguintes(referencia: str | None, quantas: int) -> list[tuple[date, date]]:
+    """Semanas (domingo a sábado) depois da última já salva, da mais nova para a mais antiga."""
+    if not referencia:
+        return []
+    fim = date.fromisoformat(referencia)
+    semanas = [(fim + timedelta(days=7 * k - 6), fim + timedelta(days=7 * k)) for k in range(1, quantas + 1)]
+    return [s for s in reversed(semanas) if s[1] < date.today()]
+
+
+def links_adivinhados(referencia: str | None) -> tuple[list, list]:
+    """Plano B, quando a página da ANP não abre: tenta o endereço direto das planilhas das semanas seguintes."""
+    resumos, postos = [], []
+    for inicio, fim in semanas_seguintes(referencia, CFG.get("semanas_adivinhar", 3)):
+        pasta = urljoin(CFG["pasta_arquivos"], f"{fim.year}/")
+        for nome in _nomes_semana("resumo_semanal_lpc_", inicio, fim):
+            try:
+                baixar(pasta + nome, CFG.get("cabecalhos"), 1)
+            except ConnectionError:
+                continue
+            resumos.append((inicio, fim, pasta + nome))
+            for nome_p in _nomes_semana("revendas_lpc_", inicio, fim):
+                postos.append((inicio, fim, pasta + nome_p))
+            return resumos, postos
+    return resumos, postos
 
 
 def achar_links(pagina_html: str, base: str, padrao: re.Pattern = PADRAO) -> list[tuple[date, date, str]]:
@@ -192,7 +235,7 @@ def coletar() -> bool:
     links, links_postos, falhas = [], [], []
     for pagina in CFG["paginas"]:
         try:
-            texto = baixar(pagina).decode("utf-8", "replace")
+            texto = baixar_anp(pagina).decode("utf-8", "replace")
         except ConnectionError as e:
             falhas.append(str(e))
             continue
@@ -201,7 +244,9 @@ def coletar() -> bool:
         if links:
             break
     if not links and falhas:
-        raise ConnectionError("; ".join(falhas))
+        links, links_postos = links_adivinhados(ler_json(DADOS / "anp.json", {}).get("referencia_em"))
+        if not links:
+            raise ConnectionError("; ".join(falhas))
     if not links:
         raise Anomalia("Nenhum link de resumo semanal encontrado na página da ANP (o nome do arquivo pode ter mudado; ajuste 'padrao_arquivo').")
     inicio, fim, url = max(links, key=lambda x: x[1])
@@ -210,14 +255,21 @@ def coletar() -> bool:
         raise Anomalia("A página da ANP retornou uma semana anterior à que já está salva.")
     if anterior.get("referencia_em") == fim.isoformat() and anterior.get("precos") and anterior.get("precos_municipios"):
         return False
-    precos = extrair_precos(ler_planilha(baixar(url)), inicio, fim, url)
+    precos = extrair_precos(ler_planilha(baixar_anp(url)), inicio, fim, url)
     # Preço médio por cidade, da planilha por posto da mesma semana. Opcional: se falhar, publica só o resumo por estado.
     municipios, url_postos = [], None
     mesma_semana = [u for (i, f, u) in links_postos if i == inicio and f == fim]
-    if mesma_semana:
-        url_postos = mesma_semana[0]
+    conteudo_postos = None
+    for candidato in mesma_semana:
         try:
-            municipios = precos_por_municipio(ler_planilha_postos(baixar(url_postos)))
+            conteudo_postos = baixar_anp(candidato) if len(mesma_semana) == 1 else baixar(candidato, CFG.get("cabecalhos"), 1)
+            url_postos = candidato
+            break
+        except ConnectionError:
+            continue
+    if conteudo_postos is not None:
+        try:
+            municipios = precos_por_municipio(ler_planilha_postos(conteudo_postos))
         except Anomalia as e:
             avisar("Preço por cidade (ANP) não publicado", f"{e}\n\nO preço médio por estado foi publicado normalmente.")
             municipios = []

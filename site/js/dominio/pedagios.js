@@ -10,8 +10,16 @@ const normalizar = (s) => String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, ''
 export function categoriaTarifa(veiculo) {
   if (veiculo.categoria === 'Motocicleta') return 'motocicleta';
   if (veiculo.categoria === 'Automóvel com reboque') return `automovel_${Number(veiculo.eixos) || 3}_eixos`;
+  // Caminhonete, van e furgão de 2 eixos com rodagem simples pagam a categoria 1 (a mesma do carro);
+  // com rodas traseiras duplas, pagam a categoria de veículo comercial de 2 eixos.
+  if (veiculo.categoria === 'Utilitário') return veiculo.rodagemDupla === 'Sim' ? 'comercial_2_eixos' : 'automovel';
   return 'automovel';
 }
+
+// Moto sem tarifa própria na base: nas concessões que cobram, a moto paga em geral metade da tarifa do carro;
+// nas concessões federais mais novas (Portaria 104/2021 do Ministério da Infraestrutura), é isenta.
+export const FRACAO_MOTO = 0.5;
+export const MOTIVO_MOTO = 'Valor estimado: metade da tarifa do carro, regra comum nas concessões que cobram moto. Algumas concessões, como as federais mais novas, não cobram moto. Confira na concessionária.';
 
 function viaConfere(ponto, vias) {
   const alvo = normalizar(ponto.rodovia);
@@ -133,14 +141,22 @@ function avaliar(ponto, passagem, categoria, ajustes) {
   }
   const { confirmada, prevista } = vigencias(ponto, passagem.t);
   const tarifa = confirmada || prevista;
-  const valor = tarifa?.categorias?.[categoria];
+  let valor = tarifa?.categorias?.[categoria];
+  let estimativaMoto = false;
+  if (categoria === 'motocicleta' && !Number.isFinite(valor) && Number.isFinite(tarifa?.categorias?.automovel)) {
+    valor = Math.round(tarifa.categorias.automovel * FRACAO_MOTO * 100) / 100;
+    estimativaMoto = true;
+  }
   const temValor = Number.isFinite(valor);
   const passagemConfirmada = ponto.coordenadas_verificadas === true
     && viaConfere(ponto, passagem.vias)
     && !(ponto.regras_acesso && ponto.regras_acesso.length);
 
   if (!tarifa || !temValor) {
-    return { ...base, situacao: COBRANCA.DESCONHECIDA, motivo: 'Ponto sem tarifa conhecida para esta categoria na data da passagem.' };
+    const motivo = categoria === 'comercial_2_eixos'
+      ? 'A base ainda não tem a tarifa de veículo comercial de 2 eixos (rodas traseiras duplas). Confira na concessionária e corrija o valor.'
+      : 'Ponto sem tarifa conhecida para esta categoria na data da passagem.';
+    return { ...base, situacao: COBRANCA.DESCONHECIDA, motivo };
   }
   const resultado = { ...base, valor, situacaoValor: situacaoPorNivel(tarifa.nivel_verificacao), vigencia: tarifa, tipoFonte: tarifa.tipo_fonte || null };
   // Tabela oficial anterior ao último reajuste anual: o valor pode ter subido (mostrado como "desatualizado").
@@ -148,6 +164,9 @@ function avaliar(ponto, passagem, categoria, ajustes) {
   if (tarifa.revisar_desde && diaPassagem >= tarifa.revisar_desde) {
     resultado.situacaoValor = SITUACAO.DESATUALIZADO;
     resultado.valorAntigo = `valor de ${tarifa.inicio.slice(0, 4)}, pode ter reajuste`;
+  }
+  if (estimativaMoto) {
+    return { ...resultado, situacao: COBRANCA.POSSIVEL, situacaoValor: SITUACAO.ESTIMADO, motivo: MOTIVO_MOTO };
   }
   if (!confirmada) {
     return { ...resultado, situacao: COBRANCA.POSSIVEL, motivo: `Tarifa prevista a partir de ${tarifa.inicio}, ainda sem publicação oficial.` };

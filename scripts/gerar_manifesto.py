@@ -11,6 +11,12 @@ SITE = Path(sys.argv[1] if len(sys.argv) > 1 else Path(__file__).resolve().paren
 IGNORAR = {"dados/manifesto.json", "sw.js"}
 
 
+def versao_app() -> str:
+    """Versão do app lida de js/offline/preparacao.js (VERSAO_APP), para não ficar repetida aqui."""
+    texto = (SITE / "js" / "offline" / "preparacao.js").read_text(encoding="utf-8")
+    return re.search(r"VERSAO_APP = '([^']+)'", texto).group(1)
+
+
 def main() -> None:
     arquivos = []
     hash_dados = ""
@@ -31,11 +37,11 @@ def main() -> None:
     agora = datetime.now(timezone.utc)
     conjunto = hashlib.sha256(hash_dados.encode()).hexdigest()[:12]
     hash_app = "".join(a["sha256"] for a in arquivos if a["tipo"] == "app")
-    cache_app = "app-v13.0.0-" + hashlib.sha256(hash_app.encode()).hexdigest()[:12]
+    cache_app = f"app-v{versao_app()}-" + hashlib.sha256(hash_app.encode()).hexdigest()[:12]
     sw = SITE / "sw.js"
     sw.write_text(re.sub(r"const CACHE = '[^']*';", f"const CACHE = '{cache_app}';", sw.read_text(encoding="utf-8")), encoding="utf-8")
     manifesto = {
-        "versao_app": "13.0.0",
+        "versao_app": versao_app(),
         "versao_conjunto": f"{agora:%Y.%m.%d}-{conjunto}",
         "cache_app": cache_app,
         "gerado_em": agora.strftime("%Y-%m-%dT%H:%M:%SZ"),

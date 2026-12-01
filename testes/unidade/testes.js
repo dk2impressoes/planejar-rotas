@@ -21,7 +21,9 @@ import { seletorLugar } from '../../site/js/interface/telas.js';
 import { vistaComparacao } from '../../site/js/interface/comparacao.js';
 import { congelarSeTerminou, basesDaViagem, congelamentoValido } from '../../site/js/dominio/congelamento.js';
 import { textoDaRota, lerRotaCompartilhada, linkViagemCompleta, lerViagemCompartilhada } from '../../site/js/interface/compartilhar.js';
-import { modeloListaIndividual, separadorDaLista, migrarViagem, TELA, viagemConcluida } from '../../site/js/dominio/viagem.js';
+import { modeloListaIndividual, separadorDaLista, migrarViagem, TELA, viagemConcluida, MODO, ehSimples, telasDoModo, telaPermitida } from '../../site/js/dominio/viagem.js';
+import { novidadesDesde, compararVersoes, NOVIDADES } from '../../site/js/interface/novidades.js';
+import { VERSAO_APP } from '../../site/js/offline/preparacao.js';
 import { precoAutomatico, ondeFica } from '../../site/js/dominio/calculo.js';
 import { dePhoton, ufPorNome, buscar, reverso } from '../../site/js/servicos/buscador.js';
 import { custosDaViagem, gruposParaComparar, custosDoAno, anosComViagem, chaveDestino } from '../../site/js/dominio/comparacao.js';
@@ -196,7 +198,30 @@ teste('Pedágio: retorno ao mesmo ponto cobra de novo', () => {
   const volta = [{ ...longe, c: [-46.50, -23.70], t: t0 + 3500000 }];
   igual(ped([...ida, longe, ...volta, ...outra], [ponto()]).confirmadas.length, 2);
 });
-teste('Pedágio: tarifa desconhecida para motocicleta', () => igual(ped(descendo(), [ponto()], veic({ categoria: 'Motocicleta' })).desconhecidas.length, 1));
+teste('Pedágio: moto sem tarifa própria = metade do carro, estimado e fora do total confirmado', () => {
+  const r = ped(descendo(), [ponto()], veic({ categoria: 'Motocicleta' }));
+  igual(r.possiveis.length, 1); igual(r.confirmadas.length, 0); igual(r.totalConfirmado, 0);
+  igual(r.possiveis[0].valor, 5); igual(r.possiveis[0].situacaoValor, SITUACAO.ESTIMADO);
+});
+teste('Pedágio: moto com tarifa própria usa o valor da base', () => {
+  const p = ponto({ vigencias: [{ inicio: '2026-01-01', fim: null, estado: 'confirmada', nivel_verificacao: 'primaria', categorias: { automovel: 10, motocicleta: 0 } }] });
+  const r = ped(descendo(), [p], veic({ categoria: 'Motocicleta' }));
+  igual(r.confirmadas.length, 1); igual(r.totalConfirmado, 0);
+});
+teste('Pedágio: moto sem tarifa nenhuma na praça continua desconhecida', () => {
+  const p = ponto({ vigencias: [{ inicio: '2026-01-01', fim: null, estado: 'confirmada', nivel_verificacao: 'primaria', categorias: {} }] });
+  igual(ped(descendo(), [p], veic({ categoria: 'Motocicleta' })).desconhecidas.length, 1);
+});
+teste('Pedágio: utilitário com rodas simples paga como carro', () => {
+  igual(ped(descendo(), [ponto()], veic({ categoria: 'Utilitário', rodagemDupla: 'Não' })).totalConfirmado, 10);
+});
+teste('Pedágio: utilitário com rodas duplas fica desconhecido (tarifa comercial)', () => {
+  igual(ped(descendo(), [ponto()], veic({ categoria: 'Utilitário', rodagemDupla: 'Sim' })).desconhecidas.length, 1);
+});
+teste('Veículo: Utilitário é aceito e a rodagem precisa ser Sim ou Não', () => {
+  verdade(!validarVeiculo(veic({ categoria: 'Utilitário', rodagemDupla: 'Sim' })).categoria);
+  verdade(validarVeiculo(veic({ categoria: 'Utilitário', rodagemDupla: 'talvez' })).rodagemDupla);
+});
 teste('Pedágio: vigência prevista nunca entra como confirmada (Anchieta-Imigrantes)', () => {
   const ff = ponto({ id: 'ff', tipo: 'free_flow', sentido: 'ambos', vigencias: [{ inicio: '2026-12-01', estado: 'prevista', nivel_verificacao: 'secundaria', categorias: { automovel: 20.3 } }] });
   const r = ped(descendo(-46.50, Date.parse('2026-12-05T12:00:00Z')), [ff]);
@@ -851,4 +876,50 @@ teste('Quem separa: sobrevive à exportação e limpa responsável inexistente',
   igual((await conferirImportacao(await exportar([v]))).viagens[0].separacao.responsavelId, 'a');
   v.separacao.responsavelId = 'fantasma';
   igual((await conferirImportacao(await exportar([v]))).viagens[0].separacao.responsavelId, null);
+});
+
+// ---------- Modo "Só percurso e pedágio" e novidades ----------
+teste('Modo: viagem nova é completa; simples só quando pedido; antigas sem campo são completas', () => {
+  igual(novaViagem().modo, MODO.COMPLETO);
+  verdade(ehSimples(novaViagem(MODO.SIMPLES)));
+  const antiga = novaViagem(); delete antiga.modo;
+  verdade(!ehSimples(antiga)); igual(telasDoModo(antiga).length, 6);
+});
+teste('Modo simples: 4 passos e telas de paradas e pessoas puladas', () => {
+  const v = novaViagem(MODO.SIMPLES);
+  igual(telasDoModo(v).join(','), '1,2,3,6');
+  igual(telaPermitida(v, TELA.PARADAS), TELA.RESUMO); igual(telaPermitida(v, TELA.PESSOAS), TELA.RESUMO);
+  igual(telaPermitida(novaViagem(), TELA.PARADAS), TELA.PARADAS);
+});
+teste('Modo simples: veículo só pede o que muda o pedágio', () => {
+  const v = novaViagem(MODO.SIMPLES);
+  igual(Object.keys(validarTela(v, TELA.CARRO)).length, 0, 'sem consumo e tanque');
+  verdade(Object.keys(validarTela(novaViagem(), TELA.CARRO)).length > 0, 'completo continua pedindo');
+  v.veiculo.categoria = 'Automóvel com reboque'; v.veiculo.eixos = 2;
+  verdade(validarTela(v, TELA.CARRO).eixos);
+});
+teste('Modo simples: cálculo sem combustível e sem alerta de rodízio, com distância', () => {
+  const v = novaViagem(MODO.SIMPLES); v.origem = lugar(-23.5, -46.6); v.destino = lugar(-22.9, -47.0);
+  v.datas = { ida: { data: '2027-03-15', hora: '08:00' }, volta: { data: '2027-03-16', hora: '08:00' } };
+  v.veiculo.finalPlaca = '1';
+  v.manual = { ida: [{ km: 100, horas: 1.5 }], volta: [{ km: 100, horas: 1.5 }] };
+  const r = calcularViagem(v, null, '2027-01-01T00:00:00Z');
+  igual(r.combustivel, null); igual(r.modo, 'simples'); igual(r.sentidos.ida.km, 100);
+  verdade(!r.alertas.some((a) => a.tipo === 'Rodízio' || a.tipo === 'Combustível'));
+});
+teste('Modo: exportar e importar mantém o modo simples', async () => {
+  const v = novaViagem(MODO.SIMPLES);
+  igual((await conferirImportacao(await exportar([v]))).viagens[0].modo, MODO.SIMPLES);
+});
+teste('Novidades: a mais nova é a versão atual do app e as datas são válidas', () => {
+  igual(NOVIDADES[0].versao, VERSAO_APP);
+  verdade(NOVIDADES.every((n) => /^\d{4}-\d{2}-\d{2}$/.test(n.data) && n.itens.length));
+  verdade(NOVIDADES.every((n, i) => i === 0 || compararVersoes(NOVIDADES[i - 1].versao, n.versao) > 0), 'em ordem, da mais nova para a mais antiga');
+});
+teste('Novidades: mostra todas as versões depois da última vista', () => {
+  igual(novidadesDesde('13.0.0', '13.2.0').map((n) => n.versao).join(','), '13.2.0,13.1.0');
+  igual(novidadesDesde('13.1.0', '13.2.0').map((n) => n.versao).join(','), '13.2.0');
+  igual(novidadesDesde('13.2.0', '13.2.0').length, 0);
+  igual(novidadesDesde(undefined, '13.2.0').length, NOVIDADES.length);
+  verdade(compararVersoes('13.10.0', '13.9.0') > 0);
 });

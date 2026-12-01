@@ -10,6 +10,28 @@ export const VERSAO_ESQUEMA = 3;
 // (o combustível escolhido no carro define o preço pedido nas paradas para abastecer).
 export const TELA = { QUANDO: 1, LUGARES: 2, CARRO: 3, PARADAS: 4, PESSOAS: 5, RESUMO: 6 };
 
+// Modo da viagem, escolhido ao começar cada viagem nova (não muda depois).
+// Simples: só percurso e pedágio (datas, lugares, tipo de veículo e resumo). Completo: tudo, com sugestões.
+// Viagens antigas, sem o campo, são completas.
+export const MODO = Object.freeze({ COMPLETO: 'completo', SIMPLES: 'simples' });
+export const ehSimples = (v) => v?.modo === MODO.SIMPLES;
+const TELAS_SIMPLES = [TELA.QUANDO, TELA.LUGARES, TELA.CARRO, TELA.RESUMO];
+const TELAS_COMPLETO = [TELA.QUANDO, TELA.LUGARES, TELA.CARRO, TELA.PARADAS, TELA.PESSOAS, TELA.RESUMO];
+
+/** Telas do assistente que valem para o modo da viagem, em ordem. */
+export function telasDoModo(v) {
+  return ehSimples(v) ? TELAS_SIMPLES : TELAS_COMPLETO;
+}
+
+/** Tela que pode ser aberta: se a pedida não existe no modo, vai para a próxima que existe. */
+export function telaPermitida(v, tela) {
+  const telas = telasDoModo(v);
+  return telas.includes(tela) ? tela : (telas.find((t) => t > tela) || TELA.RESUMO);
+}
+
+// Campos do veículo que o modo simples usa (só os que mudam a categoria do pedágio).
+const CAMPOS_VEICULO_SIMPLES = ['categoria', 'eixos', 'rodagemDupla'];
+
 // Migrações por versão de esquema: cada uma recebe a viagem e devolve a nova (sem efeitos colaterais).
 const MIGRACOES = {
   // 2: carro e paradas trocaram de lugar; quem tinha parado no passo 3 (paradas) vai para o 4, e vice-versa.
@@ -57,10 +79,11 @@ export function novoId() {
   return crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random().toString(16).slice(2);
 }
 
-export function novaViagem() {
+export function novaViagem(modo = MODO.COMPLETO) {
   const agora = new Date().toISOString();
   return {
     id: novoId(), versao_esquema: VERSAO_ESQUEMA, criado_em: agora, atualizado_em: agora,
+    modo: modo === MODO.SIMPLES ? MODO.SIMPLES : MODO.COMPLETO,
     revisao: 1, tela: 1, nome: '',
     datas: { ida: { data: '', hora: '08:00' }, volta: { data: '', hora: '08:00' } },
     origem: null, destino: null,
@@ -221,7 +244,10 @@ export function validarTela(v, tela) {
       });
     }
   }
-  if (tela === TELA.CARRO) Object.assign(e, validarVeiculo(v.veiculo));
+  if (tela === TELA.CARRO) {
+    const ev = validarVeiculo(v.veiculo);
+    for (const [k, msg] of Object.entries(ev)) if (!ehSimples(v) || CAMPOS_VEICULO_SIMPLES.includes(k)) e[k] = msg;
+  }
   if (tela === 5) {
     if (!v.viajantes.length) e.viajantes = 'Cadastre pelo menos um viajante.';
     v.viajantes.forEach((p, i) => {

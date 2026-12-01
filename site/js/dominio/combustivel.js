@@ -2,14 +2,14 @@
 // Combustível e abastecimento (Seção 4). Precisão completa; arredondar só na exibição.
 import { SITUACAO, piorSituacao } from './situacao.js';
 
-export const CATEGORIAS = ['Automóvel', 'Automóvel com reboque', 'Motocicleta'];
+export const CATEGORIAS = ['Automóvel', 'Automóvel com reboque', 'Motocicleta', 'Utilitário'];
 export const COMBUSTIVEIS = ['Diesel S10', 'Etanol', 'Gasolina comum'];
 
 export const VEICULO_PADRAO = Object.freeze({
   categoria: 'Automóvel', combustivel: 'Gasolina comum', flex: 'Não',
   consumo: null, consumoEtanol: null, consumoGasolina: null,
   tanque: null, saida: 100, reserva: 15, perda: 0,
-  finalPlaca: '', eixos: 3, precoUltimo: null, distanciaMaxima: null, margemKm: 0,
+  finalPlaca: '', eixos: 3, rodagemDupla: 'Não', precoUltimo: null, distanciaMaxima: null, margemKm: 0,
 });
 
 const num = (v) => (v === '' || v === null || v === undefined ? NaN : Number(v));
@@ -44,6 +44,7 @@ export function validarVeiculo(v) {
   if (v.precoUltimo !== null && v.precoUltimo !== '' && !(num(v.precoUltimo) >= 0)) {
     e.precoUltimo = 'O preço não pode ser negativo.';
   }
+  if (v.categoria === 'Utilitário' && !['Não', 'Sim'].includes(v.rodagemDupla ?? 'Não')) e.rodagemDupla = 'Responda se as rodas traseiras são duplas.';
   if (v.categoria === 'Automóvel com reboque' && !(Number.isInteger(num(v.eixos)) && num(v.eixos) >= 3)) {
     e.eixos = 'Informe o total de eixos do conjunto (3 ou mais).';
   }
