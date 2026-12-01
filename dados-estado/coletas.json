@@ -1,26 +1,26 @@
 {
   "feriados": {
     "falhas_seguidas": 0,
-    "ultima_execucao": "2026-12-01T11:26:22Z",
-    "ultimo_sucesso": "2026-12-01T11:26:22Z",
+    "ultima_execucao": "2026-12-01T19:17:33Z",
+    "ultimo_sucesso": "2026-12-01T19:17:33Z",
     "ultimo_erro": null
   },
   "anp": {
-    "falhas_seguidas": 4,
-    "ultima_execucao": "2026-12-01T11:26:22Z",
-    "ultimo_sucesso": "2026-11-27T16:08:38Z",
-    "ultimo_erro": "https://www.gov.br/anp/pt-br/assuntos/precos-e-defesa-da-concorrencia/precos/levantamento-de-precos-de-combustiveis-ultimas-semanas-pesquisadas/: <urlopen error [Errno 104] Connection reset by peer>; https://www.gov.br/anp/pt-br/assuntos/precos-e-defesa-da-concorrencia/precos/levantamento-de-precos-de-combustiveis-ultimas-semanas-pesquisadas: <urlopen error [Errno 104] Connection reset by peer>"
+    "falhas_seguidas": 0,
+    "ultima_execucao": "2026-12-01T19:17:33Z",
+    "ultimo_sucesso": "2026-12-01T19:17:44Z",
+    "ultimo_erro": null
   },
   "pedagios": {
     "falhas_seguidas": 0,
-    "ultima_execucao": "2026-12-01T11:28:35Z",
-    "ultimo_sucesso": "2026-12-01T11:31:26Z",
+    "ultima_execucao": "2026-12-01T19:17:44Z",
+    "ultimo_sucesso": "2026-12-01T19:18:56Z",
     "ultimo_erro": null
   },
   "rodizio": {
     "falhas_seguidas": 0,
-    "ultima_execucao": "2026-12-01T11:31:26Z",
-    "ultimo_sucesso": "2026-12-01T11:31:26Z",
+    "ultima_execucao": "2026-12-01T19:18:56Z",
+    "ultimo_sucesso": "2026-12-01T19:18:56Z",
     "ultimo_erro": null
   }
 }

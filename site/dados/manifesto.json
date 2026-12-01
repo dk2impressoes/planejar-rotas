@@ -1,14 +1,14 @@
 {
   "versao_app": "13.2.0",
-  "versao_conjunto": "2026.12.01-b8609fcaa3e0",
+  "versao_conjunto": "2026.12.01-f2929fc9ba90",
   "cache_app": "app-v13.2.0-cb2f65717d04",
-  "gerado_em": "2026-12-01T19:15:11Z",
+  "gerado_em": "2026-12-01T19:18:56Z",
   "arquivos": [
     {
       "caminho": "dados/anp.json",
       "tipo": "dados",
-      "tamanho": 242268,
-      "sha256": "2fe7fea1e05994c96ec8d8976e90c468f35b7a3dfdd03762ba45bcda7bff8f90",
+      "tamanho": 222201,
+      "sha256": "f282757ad2be7ee529c08ec3dadb9a37137fe373bd1269a917f53468008a9fea",
       "esquema": "esquemas/anp.schema.json"
     },
     {
