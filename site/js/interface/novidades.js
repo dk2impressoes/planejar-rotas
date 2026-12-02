@@ -16,7 +16,7 @@ export const NOVIDADES = [
       '🔧 Revisão do carro: na nova tela, com veículo próprio, aparece um lembrete (não obrigatório) para conferir pneus, estepe, óleo, água, macaco e triângulo. Com carro alugado, ele não aparece.',
       '⛽ Consumo e tanque já preenchidos nas viagens novas (10 km por litro e 45 litros). Corrija se souber os números do seu carro.',
       '❔ Toda ajuda no "?": as explicações que ficavam escritas embaixo dos campos agora abrem no "?", que fica sempre alinhado à direita. Tocou fora, o balão some.',
-      '⚙️ Configurações e ajuda: organizadas em grupos (Aparência, Dados e conexão, Aplicativo, Ajuda e suporte, Sobre), com um "?" em cada opção. Ali também ficam "Enviar sugestão de melhoria", "Novidades da versão" e "Sobre e avisos legais".',
+      '⚙️ Configurações e ajuda: organizadas em grupos (Aparência, Dados e conexão, Aplicativo, Ajuda e suporte, Sobre), com um "?" em cada opção. Ali também ficam "Enviar sugestão de melhoria", "Novidades da versão" e "Sobre e avisos legais". O Guia (hospedagem, passeios e compras, em breve) fica no Menu e em Configurações e ajuda.',
       '🎨 Cores do app: escolha entre as cores atuais do site e as cores novas, em Configurações e ajuda.',
       '💻 Programa do Windows refeito: agora é um programa só, que instala, atualiza e abre o app sem usar comandos escondidos do Windows. O arquivo .zip com scripts saiu do site. Quem preferir pode instalar direto pelo Edge ou pelo Chrome, sem baixar nada.',
       '🎂 Idade na hora: ao digitar a data de nascimento de uma pessoa, a idade que ela terá no dia da viagem aparece logo ao lado da data.',

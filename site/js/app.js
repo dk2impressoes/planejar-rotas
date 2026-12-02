@@ -1038,6 +1038,7 @@ const ITENS_MENU = [
   ['Preparar para viagem', () => { if (!estado.viagem) { estado.vista = 'inicio'; estado.mensagem = 'Abra uma viagem primeiro.'; return; } estado.vista = 'preparacao'; setTimeout(iniciarPreparacao); }],
   ['Pessoas salvas', () => { estado.vista = 'pessoas'; }],
   ['Histórico Gastos de Viagens', () => { estado.vista = 'comparar'; }],
+  ['Guia (hospedagem, passeios e compras)', () => { estado.vista = 'guia'; estado.avisoGuia = ''; }],
   ['Configurações e ajuda', () => { estado.vista = 'configuracoes'; }],
 ];
 const executarItemMenu = (acao) => { if (!acao()) render({ trocaDeTela: true }); };
@@ -1104,7 +1105,7 @@ function vistaConfiguracoes() {
     grupoConfig('Ajuda e suporte', [
       sugestoesAtivas() ? linhaConfig({ id: 'cfg-sugestao', icone: '💡', texto: 'Enviar sugestão de melhoria',
         ajuda: 'Abre o e-mail para mandar uma ideia de melhoria para a DK² Impressões 3D.', acao: () => abrirSugestao(VERSAO_APP) }) : [],
-      linhaConfig({ id: 'cfg-guia', icone: '📖', texto: 'Guia',
+      linhaConfig({ id: 'cfg-guia', icone: '🧭', texto: 'Guia (hospedagem, passeios e compras)', valor: 'Em breve',
         ajuda: 'Lugares para dormir, passear e comprar no caminho da viagem (em desenvolvimento).', acao: irPara('guia', () => { estado.avisoGuia = ''; }) }),
       linhaConfig({ id: 'cfg-novidades', icone: '✨', texto: 'Novidades da versão',
         ajuda: 'Mostra de novo as notas do que mudou na última atualização do app.', acao: irPara('novidades-ver') }),
