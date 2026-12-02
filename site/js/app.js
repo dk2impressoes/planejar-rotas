@@ -35,7 +35,7 @@ const TELAS = [tela1, tela2, telaCarro, telaParadas, tela5, tela6]; // ordem = T
 
 const estado = {
   vista: 'carregando', viagem: null, bases: null, basesConferidas: false, tentou: {},
-  parteTela5: 'pessoas', pessoasSalvas: [], novaTela: false, tema: 'site', resumoCompleto: false, listaAberta: null, editandoDoResumo: null, estadoRota: {}, controleRota: null, inventario: null, estadoPreparo: null, importacao: null, mensagem: '',
+  parteTela5: 'pessoas', pessoasSalvas: [], novaTela: false, tema: 'site', resumoCompleto: false, listaAberta: null, subtela: null, editandoDoResumo: null, estadoRota: {}, controleRota: null, inventario: null, estadoPreparo: null, importacao: null, mensagem: '',
 };
 const principal = () => document.getElementById('principal');
 
@@ -631,6 +631,7 @@ function vistaAssistente() {
     parteTela5: estado.parteTela5,
     selecionarParteTela5: (parte) => {
       estado.parteTela5 = parte;
+      estado.subtela = null;
       render({ foco: parte === 'listas' ? 't-listas' : 'titulo-vista' });
     },
     estadoRota: estado.estadoRota, calcularRotas, cancelarRotas: () => estado.controleRota?.abort(),
@@ -649,7 +650,8 @@ function vistaAssistente() {
       r.escolhida = i;
     }, { render: true }),
     pessoasSalvas: estado.pessoasSalvas,
-    novaTela: estado.novaTela, listaAberta: estado.listaAberta,
+    novaTela: estado.novaTela, listaAberta: estado.listaAberta, subtela: estado.subtela,
+    abrirSub: (id) => { estado.subtela = id; render({ trocaDeTela: !id, foco: id ? 't-sub' : null }); },
     abrirLista: (id) => { estado.listaAberta = id; render({ foco: 't-listas' }); },
     ignorarRodizio: (assinatura) => {
       alterar((vv) => { if (assinatura) vv.rodizioIgnorado = assinatura; else delete vv.rodizioIgnorado; }, { render: true });
@@ -716,7 +718,7 @@ function vistaAssistente() {
   const proxima = passos[passo + 1];
   const editando = n < 6 && estado.editandoDoResumo === v.id;
   const listaAberta = estado.novaTela && n === TELA.PESSOAS && estado.parteTela5 === 'listas' && v.listas.some((l) => l.id === estado.listaAberta);
-  const nav = listaAberta ? null : editando
+  const nav = listaAberta || (estado.novaTela && estado.subtela) ? null : editando
     ? el('div', { class: 'navegacao nao-imprimir' },
       botao(estado.novaTela ? '✔ Concluir e voltar ao resumo' : '✔ Concluir edição e voltar ao resumo', () => avancar(v.escolhaLista || 'usada', true), { classe: 'largo' }))
     : el('div', { class: 'navegacao nao-imprimir' },
@@ -972,6 +974,7 @@ function telaDeAbertura(v) {
 function abrirAssistente(tela, { parte } = {}) {
   tela = telaPermitida(estado.viagem, tela); // no modo simples, telas de paradas e pessoas não existem
   if (tela === 6) estado.editandoDoResumo = null;
+  estado.subtela = null;
   if (tela === 5) { estado.parteTela5 = parte || 'pessoas'; estado.listaAberta = null; }
   // Nova tela: veículo, paradas e pessoas só abrem pelos botões do resumo, e voltam para ele ao concluir.
   if (estado.novaTela && tela >= 3 && tela <= 5) estado.editandoDoResumo = estado.viagem.id;
@@ -1077,6 +1080,7 @@ function vistaConfiguracoes() {
         acao: async () => {
           estado.novaTela = !estado.novaTela; estado.resumoCompleto = false; estado.editandoDoResumo = null;
           await meta('novaTela', estado.novaTela);
+          document.documentElement.toggleAttribute('data-nova', estado.novaTela);
           // Já mostra a mudança: abre a viagem atual no jeito escolhido (ou "Minhas viagens", se não houver).
           if (estado.viagem) abrirAssistente(telaDeAbertura(estado.viagem));
           else { estado.vista = 'inicio'; render({ trocaDeTela: true }); }
@@ -1349,6 +1353,7 @@ async function iniciar() {
   if (!(await meta('primeiroUso'))) await meta('primeiroUso', new Date().toISOString());
   estado.pessoasSalvas = (await meta('pessoasSalvas')) || [];
   estado.novaTela = (await meta('novaTela')) === true;
+  document.documentElement.toggleAttribute('data-nova', estado.novaTela);
   estado.modoAtual = await meta('modo');
   aplicarTema(await meta('tema'));
   await iniciarBases();

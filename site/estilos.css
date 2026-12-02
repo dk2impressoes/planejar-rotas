@@ -389,3 +389,17 @@ main, .menu, .aviso-versao { overflow-wrap: break-word; }
     --primaria: #ecebe6; --primaria-texto: #1a1a19; --foco: #85b7eb;
   }
 }
+
+/* ---------- Nova tela (teste): visual mais leve em todas as telas do app ---------- */
+:root[data-nova] h1 { font-size: 1.45rem; }
+:root[data-nova] h2 { font-size: 1.15rem; }
+:root[data-nova] .botao { min-height: 44px; padding: 8px 14px; font-size: .95rem; border-radius: 10px; }
+:root[data-nova] .botao.pequeno { min-height: 36px; padding: 4px 10px; font-size: .88rem; }
+:root[data-nova] .cartao { background: var(--fundo); border-radius: 12px; }
+:root[data-nova] .escolha-opcao { min-height: 48px; padding: 8px 12px; }
+:root[data-nova] .campo input:not([type="checkbox"]), :root[data-nova] .campo select, :root[data-nova] .linha-busca input { min-height: 44px; }
+:root[data-nova] .recolhido summary { padding: 10px 12px; }
+.sub-tela > h2 { margin-top: .5em; }
+.sub-tela .concluir-sub { margin-top: 16px; }
+.botao.assunto.com-aviso { border-color: var(--erro); }
+.botao.assunto.com-aviso small { color: var(--erro); font-weight: 600; }

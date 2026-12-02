@@ -13,6 +13,22 @@ import { diasDaViagem, localParaUTC, dataValida, horaValida } from '../dominio/t
 import { autocompletar, buscar, reverso, temNomeRepetido } from '../servicos/buscador.js';
 import { online } from '../servicos/http.js';
 
+// ---------- Nova tela: cada assunto de um passo abre numa tela curta própria ----------
+// Botão de assunto: ícone, título e um resumo do que já foi preenchido.
+export function botaoAssunto(icone, titulo, detalhe, acao, aviso = false) {
+  const b = botao('', acao, { classe: `assunto${aviso ? ' com-aviso' : ''}`, rotuloAcessivel: `${titulo}: ${detalhe}` });
+  b.replaceChildren(el('span', { class: 'assunto-icone', 'aria-hidden': 'true' }, icone), el('span', { class: 'assunto-titulo' }, titulo), el('small', {}, detalhe));
+  return b;
+}
+// Sub-tela: botão de voltar, título, o conteúdo e "Concluir", que volta para a lista de assuntos do passo.
+function subTela(ctx, voltarPara, titulo, ...conteudo) {
+  return el('section', { class: 'sub-tela', 'aria-labelledby': 't-sub' },
+    botao(`← ${voltarPara}`, () => ctx.abrirSub(null), { classe: 'secundario pequeno' }),
+    el('h2', { id: 't-sub', tabindex: '-1' }, titulo),
+    ...conteudo,
+    botao(`✔ Concluir e voltar a ${voltarPara.toLowerCase()}`, () => ctx.abrirSub(null), { classe: 'largo concluir-sub' }));
+}
+
 // ---------- Tela 1: Quando ----------
 export function tela1(ctx) {
   const { v, erros } = ctx;
@@ -194,6 +210,7 @@ function trocar(lista, a, b) {
 
 export function telaParadas(ctx) {
   const { v } = ctx;
+  if (ctx.novaTela) return paradasEmTelas(ctx);
   const nenhuma = !v.paradas.ida.length && !v.paradas.volta.length;
   if (nenhuma) {
     return el('div', {},
@@ -213,6 +230,37 @@ export function telaParadas(ctx) {
     botao(`+ Adicionar parada na ${s}`, () => ctx.alterar((vv) => { vv.paradas[s].push(novaParada()); }, { render: true }), { classe: 'secundario largo' }));
   return el('div', {},
     el('p', { class: 'ajuda' }, 'Mudou alguma parada? Os horários são refeitos sozinhos.'),
+    secao('ida', 'Paradas na ida'),
+    secao('volta', 'Paradas na volta'));
+}
+
+// Nova tela: as paradas viram botões; cada parada abre numa tela própria.
+function paradasEmTelas(ctx) {
+  const { v, erros } = ctx;
+  const m = /^parada:(ida|volta):(\d+)$/.exec(ctx.subtela || '');
+  if (m && v.paradas[m[1]][Number(m[2])]) {
+    const s = m[1], i = Number(m[2]);
+    return subTela(ctx, 'Paradas', `Parada ${i + 1} na ${s}`, el('ol', { class: 'lista-cartoes' }, blocoParada(ctx, s, v.paradas[s][i], i, v.paradas[s].length)));
+  }
+  const nomeTipo = (p) => (p.tipo === 'Pernoite' ? 'Pernoite' : `Parada rápida · ${p.duracaoMin ?? 0} min`);
+  const secao = (s, titulo) => el('section', { class: 'secao' },
+    el('h2', {}, titulo),
+    v.paradas[s].length ? el('div', { class: 'painel-assuntos' }, ...v.paradas[s].map((p, i) => {
+      const comErro = Object.keys(erros).some((k) => k.startsWith(`${s}.${i}.`));
+      return botaoAssunto(p.tipo === 'Pernoite' ? '🛏️' : '☕', `Parada ${i + 1}: ${p.lugar ? (p.lugar.cidade || p.lugar.nome) : 'sem endereço'}`,
+        comErro ? '⚠ Falta informação: toque para completar' : nomeTipo(p), () => ctx.abrirSub(`parada:${s}:${i}`), comErro);
+    })) : el('p', { class: 'ajuda' }, 'Nenhuma parada.'),
+    s === 'volta' && !v.paradas.volta.length && v.paradas.ida.length
+      ? botao('Usar as mesmas paradas da ida, na ordem contrária', () => ctx.alterar((vv) => {
+        vv.paradas.volta = [...vv.paradas.ida].reverse().map((p) => ({ ...structuredClone(p), id: novoId(), saidaAgendada: p.saidaAgendada ? { data: '', hora: p.saidaAgendada.hora } : null }));
+      }, { render: true }), { classe: 'secundario largo' })
+      : null,
+    botao(`+ Adicionar parada na ${s}`, () => {
+      ctx.alterar((vv) => { vv.paradas[s].push(novaParada()); });
+      ctx.abrirSub(`parada:${s}:${v.paradas[s].length - 1}`);
+    }, { classe: 'secundario largo' }));
+  return el('div', {},
+    v.paradas.ida.length || v.paradas.volta.length ? null : el('p', { class: 'intro' }, 'Paradas são opcionais. Marque onde vai parar para comer, abastecer ou dormir, ou toque em "Concluir" para seguir direto.'),
     secao('ida', 'Paradas na ida'),
     secao('volta', 'Paradas na volta'));
 }
@@ -250,11 +298,12 @@ export function telaCarro(ctx) {
       ve.categoria === 'Automóvel com reboque' ? campo({ id: 'v.eixos', explicacao: EXPLICA.eixos, rotulo: 'Quantos eixos tem o conjunto (carro + reboque)?', tipo: 'number', valor: ve.eixos, erro: erros.eixos, ajuda: 'Cada eixo é um par de rodas. Carro com reboque comum: 3 eixos.', attrs: { inputmode: 'numeric' }, aoMudar: mudar('eixos') }) : null,
       ve.categoria === 'Utilitário' ? escolha({ id: 'v.rodagemDupla', explicacao: EXPLICA.rodagem, rotulo: 'As rodas traseiras são duplas (2 pneus de cada lado)?', opcoes: [{ valor: 'Não', texto: 'Não' }, { valor: 'Sim', texto: 'Sim' }], valor: ve.rodagemDupla || 'Não', erro: erros.rodagemDupla, aoMudar: mudar('rodagemDupla') }) : null);
   }
-  return el('div', {},
+  const tipo = [
     escolha({ id: 'v.categoria', explicacao: EXPLICA.veiculo, rotulo: 'Qual é o veículo?', opcoes: CATEGORIAS, valor: ve.categoria, erro: erros.categoria, aoMudar: mudar('categoria', true) }),
     ve.categoria === 'Automóvel com reboque' ? campo({ id: 'v.eixos', explicacao: EXPLICA.eixos, rotulo: 'Quantos eixos tem o conjunto (carro + reboque)?', tipo: 'number', valor: ve.eixos, erro: erros.eixos, ajuda: 'Cada eixo é um par de rodas. Carro com reboque comum: 3 eixos.', attrs: { inputmode: 'numeric' }, aoMudar: mudar('eixos') }) : null,
     ve.categoria === 'Utilitário' ? escolha({ id: 'v.rodagemDupla', explicacao: EXPLICA.rodagem, rotulo: 'As rodas traseiras são duplas (2 pneus de cada lado)?', opcoes: [{ valor: 'Não', texto: 'Não' }, { valor: 'Sim', texto: 'Sim' }], valor: ve.rodagemDupla || 'Não', erro: erros.rodagemDupla, aoMudar: mudar('rodagemDupla') }) : null,
-    blocoAluguel(ctx, mudar),
+  ];
+  const combustivel = [
     escolha({ id: 'v.flex', explicacao: EXPLICA.flex, rotulo: 'O carro é flex (aceita etanol e gasolina)?', opcoes: [{ valor: 'Não', texto: 'Não' }, { valor: 'Sim', texto: 'Sim' }], valor: ve.flex, aoMudar: mudar('flex', true) }),
     escolha({ id: 'v.combustivel', explicacao: EXPLICA.combustivel, rotulo: ve.flex === 'Sim' ? 'Com qual combustível vai abastecer?' : 'Qual combustível ele usa?', opcoes: ve.flex === 'Sim' ? COMBUSTIVEIS.filter((c) => c.valor !== 'Diesel S10') : COMBUSTIVEIS, valor: ve.combustivel, erro: erros.combustivel, aoMudar: mudar('combustivel', true) }),
     ve.flex === 'Sim'
@@ -262,15 +311,44 @@ export function telaCarro(ctx) {
         campo({ id: 'v.consumoEtanol', explicacao: EXPLICA.consumo, rotulo: 'Km por litro com etanol, na estrada', tipo: 'number', valor: ve.consumoEtanol, erro: erros.consumoEtanol, ajuda: 'Não sabe? Use 8.', aoMudar: mudar('consumoEtanol') }),
         campo({ id: 'v.consumoGasolina', explicacao: EXPLICA.consumo, rotulo: 'Km por litro com gasolina, na estrada', tipo: 'number', valor: ve.consumoGasolina, erro: erros.consumoGasolina, ajuda: 'Não sabe? Use 11.', aoMudar: mudar('consumoGasolina') }))
       : campo({ id: 'v.consumo', explicacao: EXPLICA.consumo, rotulo: 'Quantos km o carro faz com 1 litro, na estrada?', tipo: 'number', valor: ve.consumo, erro: erros.consumo, ajuda: 'Está no manual ou no painel. Não sabe? Use 10.', aoMudar: mudar('consumo') }),
-    campo({ id: 'v.tanque', explicacao: EXPLICA.tanque, rotulo: 'Quantos litros cabem no tanque?', tipo: 'number', valor: ve.tanque, erro: erros.tanque, ajuda: 'Está no manual. Carro pequeno: cerca de 45 litros.', aoMudar: mudar('tanque') }),
-    campo({ id: 'v.finalPlaca', explicacao: EXPLICA.placa, rotulo: 'Último número da placa (opcional)', valor: ve.finalPlaca, erro: erros.finalPlaca, ajuda: 'Só serve para avisar sobre o rodízio de São Paulo. Não pedimos a placa inteira.', attrs: { inputmode: 'numeric', maxlength: 1, pattern: '[0-9]' }, aoMudar: mudar('finalPlaca') }),
-    info,
     blocoPrecoCarro(ctx, mudar),
-    recolhido('r-carro-mais', 'Mais opções (pode pular)',
+  ];
+  const tanque = [
+    campo({ id: 'v.tanque', explicacao: EXPLICA.tanque, rotulo: 'Quantos litros cabem no tanque?', tipo: 'number', valor: ve.tanque, erro: erros.tanque, ajuda: 'Está no manual. Carro pequeno: cerca de 45 litros.', aoMudar: mudar('tanque') }),
+    info,
+  ];
+  const placa = campo({ id: 'v.finalPlaca', explicacao: EXPLICA.placa, rotulo: 'Último número da placa (opcional)', valor: ve.finalPlaca, erro: erros.finalPlaca, ajuda: 'Só serve para avisar sobre o rodízio de São Paulo. Não pedimos a placa inteira.', attrs: { inputmode: 'numeric', maxlength: 1, pattern: '[0-9]' }, aoMudar: mudar('finalPlaca') });
+  const maisOpcoes = [
       campo({ id: 'v.saida', explicacao: EXPLICA.saida, rotulo: 'Quanto de combustível terá ao sair (% do tanque)', tipo: 'number', valor: ve.saida, erro: erros.saida, ajuda: '100 = tanque cheio; 50 = meio tanque.', aoMudar: mudar('saida') }),
       campo({ id: 'v.reserva', explicacao: EXPLICA.reserva, rotulo: 'Reserva que quer guardar (% do tanque)', tipo: 'number', valor: ve.reserva, erro: erros.reserva, ajuda: 'Padrão: 15%. O app avisa antes de chegar nela.', aoMudar: mudar('reserva') }),
       campo({ id: 'v.perda', explicacao: EXPLICA.perda, rotulo: 'Carro carregado ou com bagageiro: quanto gasta a mais (%)', tipo: 'number', valor: ve.perda, erro: erros.perda, ajuda: 'Padrão: 0. É uma estimativa sua.', aoMudar: mudar('perda') }),
-      ctx.precoAutomatico(v.origem) ? campoPrecoUltimo(ctx, mudar, false) : null));
+      ctx.precoAutomatico(v.origem) ? campoPrecoUltimo(ctx, mudar, false) : null];
+  if (ctx.novaTela) return carroEmTelas(ctx, { tipo, aluguel: blocoAluguel(ctx, mudar), combustivel, tanque: [...tanque, ...maisOpcoes], placa });
+  return el('div', {}, ...tipo, blocoAluguel(ctx, mudar), ...combustivel.slice(0, -1), ...tanque.slice(0, 1), placa, info, combustivel[combustivel.length - 1],
+    recolhido('r-carro-mais', 'Mais opções (pode pular)', ...maisOpcoes));
+}
+
+// Nova tela: veículo e combustível em assuntos curtos, cada um numa tela própria.
+function carroEmTelas(ctx, partes) {
+  const { v, erros } = ctx;
+  const ve = v.veiculo;
+  const nomeCategoria = (CATEGORIAS.find((c) => c.valor === ve.categoria) || {}).texto || ve.categoria;
+  const assuntos = {
+    aluguel: ['🚘', 'Carro alugado', () => partes.aluguel, ve.aluguel === 'Sim' ? `Sim · ${ve.aluguelCategoria}` : 'Não, o veículo é próprio', ['aluguelCategoria', 'aluguelDiaria', 'aluguelTotal']],
+    combustivel: ['⛽', 'Combustível e consumo', () => partes.combustivel,
+      `${(COMBUSTIVEIS.find((c) => c.valor === ve.combustivel) || {}).texto || ve.combustivel} · ${ve.flex === 'Sim' ? `${ve.consumoEtanol ?? '?'} e ${ve.consumoGasolina ?? '?'}` : ve.consumo ?? '?'} km/L`,
+      ['combustivel', 'consumo', 'consumoEtanol', 'consumoGasolina', 'precoUltimo']],
+    placa: ['🚦', 'Rodízio de São Paulo', () => [partes.placa], ve.finalPlaca ? `Final da placa ${ve.finalPlaca}` : 'Final da placa não informado', ['finalPlaca']],
+    tanque: ['🛢️', 'Tanque', () => partes.tanque, `${ve.tanque ?? '?'} L · sai com ${ve.saida ?? '?'}%`, ['tanque', 'saida', 'reserva', 'perda']],
+    tipo: ['🚗', 'Tipo de veículo', () => partes.tipo, nomeCategoria, ['categoria', 'eixos', 'rodagemDupla']],
+  };
+  const aberto = assuntos[(ctx.subtela || '').replace('carro:', '')];
+  if (aberto) return subTela(ctx, 'Veículo e combustível', `${aberto[0]} ${aberto[1]}`, ...aberto[2]());
+  return el('div', {},
+    el('div', { class: 'painel-assuntos' }, ...Object.entries(assuntos).map(([id, [icone, titulo, , detalhe, campos]]) => {
+      const comErro = campos.some((k) => erros[k]);
+      return botaoAssunto(icone, titulo, comErro ? '⚠ Falta informação: toque para corrigir' : detalhe, () => ctx.abrirSub(`carro:${id}`), comErro);
+    })));
 }
 
 // Carro de aluguel: categoria, diária cotada (opcional) e onde cotar. A estimativa aparece no resumo.
@@ -365,6 +443,8 @@ export function tela5(ctx) {
 function parteQuemVai(ctx) {
   const { v, erros } = ctx;
   const inicio = v.datas.ida.data, fim = v.datas.volta.data;
+  // Nova tela: a pessoa aberta ocupa a tela sozinha; as outras aparecem como botões.
+  if (ctx.novaTela) pessoaAberta = (/^pessoa:(.+)$/.exec(ctx.subtela || '') || [])[1] || '__nenhuma__';
   const pessoas = v.viajantes.map((p, i) => {
     const mudar = (k, render = false) => (x) => { ctx.alterar((vv) => { vv.viajantes[i][k] = x; }, { render }); ctx.sincronizarPessoa(p.id); };
     const docs = documentosDoViajante(p, inicio, fim, ctx.bases?.regras?.retencao_infantil);
@@ -373,7 +453,7 @@ function parteQuemVai(ctx) {
       return el('li', { class: 'cartao pessoa-compacta' },
         el('div', {}, el('strong', {}, p.nome || `Pessoa ${i + 1}`), p.salvaId ? el('span', { class: 'etiqueta', title: 'Salva para as próximas viagens' }, '💾 salva') : null, el('span', { class: 'ajuda' }, ` ${resumoPessoa(p, docs, conf)}`),
           docs.pendencia ? el('span', { class: 'aviso-mini' }, ' ⚠ falta informação') : null),
-        botao('Editar', () => { pessoaAberta = p.id; ctx.render(); }, { classe: 'pequeno secundario', rotuloAcessivel: `Editar ${p.nome || `pessoa ${i + 1}`}` }));
+        botao('Editar', () => { if (ctx.novaTela) { ctx.abrirSub(`pessoa:${p.id}`); return; } pessoaAberta = p.id; ctx.render(); }, { classe: 'pequeno secundario', rotuloAcessivel: `Editar ${p.nome || `pessoa ${i + 1}`}` }));
     }
     return el('li', { class: 'cartao pessoa-aberta' },
       el('h3', {}, p.nome || `Pessoa ${i + 1}`),
@@ -395,14 +475,21 @@ function parteQuemVai(ctx) {
           }) }),
           el('a', { href: item.fonte, target: '_blank', rel: 'noopener noreferrer', class: 'fonte' }, 'Onde está a regra')))) : null,
       el('div', { class: 'acoes' },
-        botao('✔ Pronto', () => { pessoaAberta = '__nenhuma__'; ctx.render(); }, { classe: 'pequeno', rotuloAcessivel: `Terminar de preencher ${p.nome || 'esta pessoa'}` }),
-        botao('Tirar esta pessoa', () => ctx.alterar((vv) => {
-          vv.viajantes.splice(i, 1);
-          delete vv.documentosConfirmados[p.id];
-          vv.listas = vv.listas.filter((l) => l.viajanteId !== p.id);
-          if (vv.separacao?.responsavelId === p.id) vv.separacao.responsavelId = null;
-        }, { render: true }), { classe: 'perigo pequeno', rotuloAcessivel: `Tirar ${p.nome || 'esta pessoa'} da viagem` })));
+        botao('✔ Pronto', () => { if (ctx.novaTela) { ctx.abrirSub(null); return; } pessoaAberta = '__nenhuma__'; ctx.render(); }, { classe: 'pequeno', rotuloAcessivel: `Terminar de preencher ${p.nome || 'esta pessoa'}` }),
+        botao('Tirar esta pessoa', () => {
+          ctx.alterar((vv) => {
+            vv.viajantes.splice(i, 1);
+            delete vv.documentosConfirmados[p.id];
+            vv.listas = vv.listas.filter((l) => l.viajanteId !== p.id);
+            if (vv.separacao?.responsavelId === p.id) vv.separacao.responsavelId = null;
+          }, { render: !ctx.novaTela });
+          if (ctx.novaTela) ctx.abrirSub(null);
+        }, { classe: 'perigo pequeno', rotuloAcessivel: `Tirar ${p.nome || 'esta pessoa'} da viagem` })));
   });
+  if (ctx.novaTela) {
+    const i = v.viajantes.findIndex((p) => p.id === pessoaAberta);
+    if (i >= 0) return subTela(ctx, 'Pessoas', v.viajantes[i].nome || `Pessoa ${i + 1}`, el('ol', { class: 'lista-cartoes' }, pessoas[i]));
+  }
   const disponiveis = salvasDisponiveis(ctx.pessoasSalvas, v.viajantes);
   const salvas = ordenar(ctx.pessoasSalvas);
   const blocoSalvas = salvas.length ? el('div', { class: 'cartao pessoas-salvas' },
@@ -425,6 +512,7 @@ function parteQuemVai(ctx) {
       ctx.alterar((vv) => {
         vv.viajantes.push(nova);
       });
+      if (ctx.novaTela) { ctx.abrirSub(`pessoa:${nova.id}`); return; }
       pessoaAberta = nova.id; // só a nova fica aberta; as outras ficam compactas
       ctx.render({ foco: `p.${nova.id}.nome` });
     }, { classe: 'largo' }),
