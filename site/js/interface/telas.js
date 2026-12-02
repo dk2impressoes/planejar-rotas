@@ -23,7 +23,7 @@ export function botaoAssunto(icone, titulo, detalhe, acao, aviso = false) {
 // Sub-tela: botão de voltar, título, o conteúdo e "Concluir", que volta para a lista de assuntos do passo.
 function subTela(ctx, voltarPara, titulo, ...conteudo) {
   return el('section', { class: 'sub-tela', 'aria-labelledby': 't-sub' },
-    botao(`← ${voltarPara}`, () => ctx.abrirSub(null), { classe: 'secundario pequeno' }),
+    botao('← Voltar', () => ctx.abrirSub(null), { classe: 'secundario pequeno', rotuloAcessivel: `Voltar para ${voltarPara}` }),
     el('h2', { id: 't-sub', tabindex: '-1' }, titulo),
     ...conteudo,
     botao(`✔ Concluir e voltar a ${voltarPara.toLowerCase()}`, () => ctx.abrirSub(null), { classe: 'largo concluir-sub' }));
@@ -323,7 +323,7 @@ export function telaCarro(ctx) {
       campo({ id: 'v.reserva', explicacao: EXPLICA.reserva, rotulo: 'Reserva que quer guardar (% do tanque)', tipo: 'number', valor: ve.reserva, erro: erros.reserva, ajuda: 'Padrão: 15%. O app avisa antes de chegar nela.', aoMudar: mudar('reserva') }),
       campo({ id: 'v.perda', explicacao: EXPLICA.perda, rotulo: 'Carro carregado ou com bagageiro: quanto gasta a mais (%)', tipo: 'number', valor: ve.perda, erro: erros.perda, ajuda: 'Padrão: 0. É uma estimativa sua.', aoMudar: mudar('perda') }),
       ctx.precoAutomatico(v.origem) ? campoPrecoUltimo(ctx, mudar, false) : null];
-  if (ctx.novaTela) return carroEmTelas(ctx, { tipo, aluguel: blocoAluguel(ctx, mudar), combustivel, tanque: [...tanque, ...maisOpcoes], placa });
+  if (ctx.novaTela) return carroEmTelas(ctx, { tipo, aluguel: [blocoAluguel(ctx, mudar)], combustivel, tanque: [...tanque, ...maisOpcoes], placa });
   return el('div', {}, ...tipo, blocoAluguel(ctx, mudar), ...combustivel.slice(0, -1), ...tanque.slice(0, 1), placa, info, combustivel[combustivel.length - 1],
     recolhido('r-carro-mais', 'Mais opções (pode pular)', ...maisOpcoes));
 }
@@ -437,7 +437,7 @@ export function tela5(ctx) {
     botao(`👨‍👩‍👧 Quem vai (${v.viajantes.length})`, () => ctx.selecionarParteTela5('pessoas'), { classe: parteTela5 === 'pessoas' ? 'aba ativa' : 'aba' }),
     botao('🧳 O que levar', () => ctx.selecionarParteTela5('listas'), { classe: parteTela5 === 'listas' ? 'aba ativa' : 'aba' }));
   abas.querySelectorAll('button').forEach((b, i) => b.setAttribute('aria-pressed', String((i === 0) === (parteTela5 === 'pessoas'))));
-  return el('div', {}, abas, parteTela5 === 'pessoas' ? parteQuemVai(ctx) : parteOQueLevar(ctx));
+  return el('div', {}, ctx.novaTela ? null : abas, parteTela5 === 'pessoas' ? parteQuemVai(ctx) : parteOQueLevar(ctx));
 }
 
 function parteQuemVai(ctx) {
@@ -565,9 +565,9 @@ function listasEmTelas(ctx) {
   const li = v.listas.findIndex((l) => l.id === ctx.listaAberta);
   if (li >= 0) {
     return el('section', { 'aria-labelledby': 't-listas', class: 'secao' },
-      botao('← O que levar', () => ctx.abrirLista(null), { classe: 'secundario pequeno' }),
-      el('h2', { id: 't-listas', tabindex: '-1' }, `🧳 ${v.listas[li].titulo}`),
-      blocoLista(ctx, v.listas[li], li),
+      botao('← Voltar', () => ctx.abrirLista(null), { classe: 'secundario pequeno', rotuloAcessivel: 'Voltar para O que levar' }),
+      el('h2', { id: 't-listas', tabindex: '-1' }, `${v.listas[li].escopo === 'geral' ? '☀️' : '👤'} ${v.listas[li].titulo}`),
+      blocoLista(ctx, v.listas[li], li, { semTitulo: true }),
       botao('✔ Concluir e voltar ao que levar', () => ctx.abrirLista(null), { classe: 'largo' }));
   }
   const ordem = v.listas.map((l) => l).sort((a, b) => (a.escopo === 'geral' ? -1 : b.escopo === 'geral' ? 1 : a.titulo.localeCompare(b.titulo, 'pt-BR')));
@@ -642,7 +642,7 @@ export function imprimirListaIndividual(v, lista) {
   }
 }
 
-export function blocoLista(ctx, l, li) {
+export function blocoLista(ctx, l, li, { semTitulo = false } = {}) {
   const nova = el('input', { id: `lista.${l.id}.novo`, type: 'text', maxlength: 300, autocomplete: 'off', placeholder: 'Ex.: protetor solar', enterkeyhint: 'done' });
   const adicionar = () => {
     const t = nova.value.trim();
@@ -662,7 +662,7 @@ export function blocoLista(ctx, l, li) {
   // Itens em ordem alfabética na tela; cada um guarda a posição real na lista para marcar, mudar ou excluir.
   const ordem = l.itens.map((item, ii) => [item, ii]).sort((a, b) => a[0].texto.localeCompare(b[0].texto, 'pt-BR'));
   return el('div', { class: 'cartao' },
-    el('h3', {}, `${l.titulo} — ${feitos} de ${l.itens.length} separados`),
+    semTitulo ? el('p', { class: 'resumo' }, `${feitos} de ${l.itens.length} itens separados`) : el('h3', {}, `${l.titulo} — ${feitos} de ${l.itens.length} separados`),
     quem ? el('p', { class: 'ajuda' }, `👤 Quem separa: ${quem}`) : null,
     l.escopo === 'individual' ? botao('Imprimir checklist', () => imprimirListaIndividual(ctx.v, l),
       { classe: 'secundario pequeno nao-imprimir', rotuloAcessivel: 'Imprimir checklist: ' + l.titulo }) : null,

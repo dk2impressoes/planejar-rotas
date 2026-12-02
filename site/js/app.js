@@ -718,7 +718,8 @@ function vistaAssistente() {
   const proxima = passos[passo + 1];
   const editando = n < 6 && estado.editandoDoResumo === v.id;
   const listaAberta = estado.novaTela && n === TELA.PESSOAS && estado.parteTela5 === 'listas' && v.listas.some((l) => l.id === estado.listaAberta);
-  const nav = listaAberta || (estado.novaTela && estado.subtela) ? null : editando
+  // Nova tela: o resumo completo já tem "← Voltar ao resumo" no alto; sub-telas e listas têm o próprio Concluir.
+  const nav = listaAberta || (estado.novaTela && (estado.subtela || n === 6)) ? null : editando
     ? el('div', { class: 'navegacao nao-imprimir' },
       botao(estado.novaTela ? '✔ Concluir e voltar ao resumo' : '✔ Concluir edição e voltar ao resumo', () => avancar(v.escolhaLista || 'usada', true), { classe: 'largo' }))
     : el('div', { class: 'navegacao nao-imprimir' },
@@ -754,7 +755,7 @@ function vistaAssistente() {
     estado.novaTela && n === 6 ? botao('← Voltar ao resumo', () => { estado.resumoCompleto = false; abrirAssistente(6); }, { classe: 'secundario pequeno nao-imprimir' }) : null,
     mostrarPassos ? el('p', { class: 'progresso nao-imprimir' }, `Passo ${passo + 1} de ${contaPassos}${ehSimples(v) ? ' · só percurso e pedágio' : ''}`) : null,
     mostrarPassos ? el('progress', { max: contaPassos, value: passo + 1, class: 'nao-imprimir', 'aria-label': `Passo ${passo + 1} de ${contaPassos}` }) : null,
-    ...cabecalho(estado.novaTela ? (TITULOS_NOVA[n - 1] || TITULOS[n - 1]) : TITULOS[n - 1]),
+    ...cabecalho(estado.novaTela ? (n === TELA.PESSOAS ? (estado.parteTela5 === 'listas' ? 'O que levar' : 'Pessoas') : TITULOS_NOVA[n - 1]) : TITULOS[n - 1]),
     estado.somenteVer ? avisoSomenteVer() : null,
     editando && !estado.novaTela ? el('p', { class: 'destaque-mini nao-imprimir', role: 'status' }, '✏️ Você está editando. Ao terminar, toque em "Concluir edição" para voltar ao resumo.') : null,
     conteudo, nav);

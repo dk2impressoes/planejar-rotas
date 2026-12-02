@@ -75,10 +75,13 @@ function decodificarPolyline6(str) {
 
 async function valhalla(pontos, sinal) {
   const corpo = { locations: pontos.map((p) => ({ lat: p.lat, lon: p.lon, type: 'break' })), costing: 'auto', units: 'kilometers', directions_options: { language: 'pt-BR' } };
+  // Caminhos alternativos: o Valhalla só oferece sem paradas no meio (dois pontos), como o OSRM.
+  if (pontos.length === 2) corpo.alternates = 2;
   const url = `${SERVICOS_ROTA.valhalla.url}?json=${encodeURIComponent(JSON.stringify(corpo))}`;
   const j = await consultarJSON('valhalla', url, { sinal });
   if (!j.trip?.legs?.length) throw new ErroServico('sem_rota', 'Valhalla não encontrou rota.');
-  return [j.trip.legs.map((leg) => {
+  const viagens = [j.trip, ...(j.alternates || []).map((a) => a?.trip).filter((t) => t?.legs?.length)];
+  return viagens.slice(0, 3).map((trip) => trip.legs.map((leg) => {
     const shape = decodificarPolyline6(leg.shape);
     const amostras = [];
     let t = 0;
@@ -88,7 +91,7 @@ async function valhalla(pontos, sinal) {
       t += m.time;
     }
     return { km: leg.summary.length, duracao_s: leg.summary.time, amostras: simplificar(amostras) };
-  })];
+  }));
 }
 
 /**
@@ -97,10 +100,10 @@ async function valhalla(pontos, sinal) {
  * Falhas não atrapalham a viagem: o caminho principal já foi calculado.
  */
 export async function alternativasDoTrecho(a, b, { sinal } = {}) {
-  for (const id of ['osrm', 'osrm_publico']) {
+  for (const id of ['osrm', 'valhalla', 'osrm_publico']) {
     if (disjuntorAberto(id)) continue;
     try {
-      const opcoes = (await osrm([a, b], sinal, id)).map((legs) => legs[0]).filter(Boolean);
+      const opcoes = (await (id === 'valhalla' ? valhalla([a, b], sinal) : osrm([a, b], sinal, id))).map((legs) => legs[0]).filter(Boolean);
       return opcoes.length > 1 ? opcoes : [];
     } catch (e) {
       if (e.codigo === 'cancelado') throw e;

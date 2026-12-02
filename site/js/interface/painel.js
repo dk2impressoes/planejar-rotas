@@ -87,7 +87,7 @@ export function vistaPainel(ctx) {
     ['Alimentação nas paradas', n.partes.alimentacao, false],
     simples ? null : ['Combustível', n.partes.combustivel, true, true],
     ['Outros gastos', n.partes.outros, false],
-    [`Pedágios${pracas !== null ? ` (${pracas} ${pracas === 1 ? 'praça' : 'praças'})` : ''}`, n.partes.pedagios, true, true],
+    [`Pedágios${pracas !== null ? ` (${pracas} ${pracas === 1 ? 'praça' : 'praças'})` : ''}`, n.km ? n.partes.pedagios : null, true, true],
   ].filter((x) => x && (x[1] > 0 || x[3]));
 
   const assuntos = [

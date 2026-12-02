@@ -1,8 +1,8 @@
 {
   "versao_app": "13.8.0",
   "versao_conjunto": "2026.12.02-f2929fc9ba90",
-  "cache_app": "app-v13.8.0-9cec8223dd35",
-  "gerado_em": "2026-12-02T10:35:05Z",
+  "cache_app": "app-v13.8.0-f15224726572",
+  "gerado_em": "2026-12-02T10:46:16Z",
   "arquivos": [
     {
       "caminho": "dados/anp.json",
@@ -91,8 +91,8 @@
     {
       "caminho": "estilos.css",
       "tipo": "app",
-      "tamanho": 28391,
-      "sha256": "be4ce471c6e08d62b659ecd86c729fd5a5016a187af29505d9f5d4ad12b3e7db"
+      "tamanho": 29880,
+      "sha256": "d99fec68eefa510d1977763c6fd7d674a53d48935c3bdcf37173b6d8ecf56243"
     },
     {
       "caminho": "favicon.ico",
@@ -157,8 +157,8 @@
     {
       "caminho": "js/app.js",
       "tipo": "app",
-      "tamanho": 83762,
-      "sha256": "098e0051a2475b88c4672db29bd9b52d14a54a7752203a90e380b21d980f8647"
+      "tamanho": 83960,
+      "sha256": "11399280ca88ca224324a076d54fab8812fccca681909947f005d7e0bb153cb8"
     },
     {
       "caminho": "js/armazenamento/db.js",
@@ -289,14 +289,14 @@
     {
       "caminho": "js/interface/novidades.js",
       "tipo": "app",
-      "tamanho": 7226,
-      "sha256": "d752e63537af58e015168eaf31c0d1a33f624d01efc016be93cf15ee07bb0fcc"
+      "tamanho": 7580,
+      "sha256": "8500103613dcf1c9a5f13e3673c49d3dd38f0493396abce825b6375a51a455a4"
     },
     {
       "caminho": "js/interface/painel.js",
       "tipo": "app",
-      "tamanho": 10467,
-      "sha256": "ec25c36653a4d2873550f0dda5cfec68c960860d00acbbb8fa2b7c63dba7a439"
+      "tamanho": 10481,
+      "sha256": "b64e3c0d927cb9990dec6adf156270a3306cf8bc21d34b0320ea3bb3fd244149"
     },
     {
       "caminho": "js/interface/revisao.js",
@@ -313,8 +313,8 @@
     {
       "caminho": "js/interface/telas.js",
       "tipo": "app",
-      "tamanho": 52034,
-      "sha256": "cfea4fab53b176d3e8a60499798ea0f28585756b5829d814094c1bd427becc6a"
+      "tamanho": 52328,
+      "sha256": "a2af6affc930725da87963584b1257858a51e172fd15b22db659ed5c5720935d"
     },
     {
       "caminho": "js/interface/termos.js",
@@ -355,8 +355,8 @@
     {
       "caminho": "js/servicos/roteador.js",
       "tipo": "app",
-      "tamanho": 6210,
-      "sha256": "af8f1f280d30fc8212ba70c21d9ecbc49743e95972b19ba1e6b9f180bb3a1560"
+      "tamanho": 6553,
+      "sha256": "deefe35749087afcfd14140b7b3fbe70e4cff53545e6d8d51b479195fa22fa8f"
     },
     {
       "caminho": "manifest.webmanifest",

@@ -403,3 +403,31 @@ main, .menu, .aviso-versao { overflow-wrap: break-word; }
 .sub-tela .concluir-sub { margin-top: 16px; }
 .botao.assunto.com-aviso { border-color: var(--erro); }
 .botao.assunto.com-aviso small { color: var(--erro); font-weight: 600; }
+
+/* ---------- Enquadramento em todos os tamanhos de tela ---------- */
+[tabindex="-1"]:focus { outline: none; }                       /* título que recebe o foco ao trocar de tela, sem moldura */
+.painel-numeros { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
+.checklist li { grid-template-columns: minmax(0, 1fr) 64px 40px; gap: 6px; padding: 2px 0; }
+.checklist .campo-check { gap: 4px 8px; }
+.checklist .campo-check input { margin: 6px; width: 24px; height: 24px; }
+.checklist .campo-check label { overflow-wrap: anywhere; }
+.botao.excluir-item { margin: 0; padding: 0; min-width: 40px; }
+.pessoa-compacta { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.pessoa-compacta > div { min-width: 0; flex: 1; }
+.pessoa-compacta .botao, .bloco-topo .botao { flex: none; white-space: nowrap; }
+.botao { overflow-wrap: anywhere; }
+.botao.assunto { min-width: 0; }
+.assunto-titulo, .assunto small { overflow-wrap: anywhere; }
+@media (max-width: 400px) {
+  main { padding: 12px; }
+  .topo { padding: 8px 12px; gap: 8px; }
+  .marca { font-size: .95rem; }
+  .conexao { font-size: .8rem; }
+  .painel-acoes { grid-template-columns: 1fr 1fr; }
+  .painel-assuntos, .lista-de-listas { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .linha-busca { flex-wrap: wrap; }
+  .linha-busca input { min-width: 0; flex: 1 1 140px; }
+}
+@media (min-width: 900px) {
+  .painel-assuntos, .lista-de-listas { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
