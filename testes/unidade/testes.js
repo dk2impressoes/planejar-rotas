@@ -1021,3 +1021,13 @@ teste('Aluguel: o valor total cotado na locadora tem prioridade e é exato', () 
   verdade(validarAluguel({ aluguel: 'Sim', aluguelCategoria: 'SUV', aluguelTotal: -1 }).aluguelTotal);
   verdade(!validarAluguel({ aluguel: 'Sim', aluguelCategoria: 'SUV', aluguelTotal: '' }).aluguelTotal);
 });
+teste('Sugestões: link do WhatsApp com a versão e o texto; botão escondido sem número', async () => {
+  const { linkSugestao, sugestoesAtivas, WHATSAPP_SUGESTOES } = await import('../../site/js/interface/sugestoes.js');
+  const u = new URL(linkSugestao('  Mostrar postos 24 h  ', '13.6.0', '5511912345678'));
+  igual(u.hostname, 'wa.me'); igual(u.pathname, '/5511912345678');
+  verdade(u.searchParams.get('text').includes('versão 13.6.0')); verdade(u.searchParams.get('text').endsWith('Mostrar postos 24 h'));
+  verdade(sugestoesAtivas(), 'com o e-mail configurado, o botão aparece');
+  const { emailSugestao } = await import('../../site/js/interface/sugestoes.js');
+  const m = emailSugestao('Ideia', '13.7.0', 'a@b.com');
+  verdade(m.startsWith('mailto:a@b.com?subject=')); verdade(decodeURIComponent(m).includes('versão 13.7.0'));
+});

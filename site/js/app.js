@@ -25,6 +25,7 @@ import { preparar, FUNCIONA_OFFLINE, NAO_FUNCIONA_OFFLINE, VERSAO_APP } from './
 import { VERSAO_TERMOS, DATA_TERMOS, TERMOS, PRIVACIDADE, textoJuridico } from './interface/termos.js';
 import { NOVIDADES, novidadesDesde } from './interface/novidades.js';
 import { salvarPessoa, esquecerPessoa, viajanteDeSalva } from './dominio/pessoas.js';
+import { sugestoesAtivas, abrirSugestao } from './interface/sugestoes.js';
 export { VERSAO_TERMOS };
 const TITULOS = ['Quando você vai viajar?', 'De onde sai e para onde vai?', 'Sobre o veículo', 'Vai parar no caminho?', 'Quem vai viajar?', 'Resumo da viagem'];
 const TELAS = [tela1, tela2, telaCarro, telaParadas, tela5, tela6]; // ordem = TELA em dominio/viagem.js
@@ -827,6 +828,7 @@ function vistaSobre() {
   return el('div', { class: 'estreito' },
     ...cabecalho('Sobre e avisos legais', `Versão ${VERSAO_APP} · Termos ${VERSAO_TERMOS} (${isoParaBr(DATA_TERMOS)})`),
     el('p', {}, AVISO_CURTO),
+    sugestoesAtivas() ? el('p', {}, botao('💡 Enviar sugestão de melhoria', () => abrirSugestao(VERSAO_APP), { classe: 'secundario' })) : null,
     recolhido('s-novidades', 'Novidades das versões', ...NOVIDADES.flatMap((n) => [el('h3', {}, `Versão ${n.versao} (${isoParaBr(n.data)})`), listaNovidades(n)])),
     recolhido('s-termos', `Termos de Uso e isenção de responsabilidade (versão ${VERSAO_TERMOS})`, textoJuridico(TERMOS)),
     recolhido('s-privacidade', 'Aviso de Privacidade', textoJuridico(PRIVACIDADE)),
@@ -937,6 +939,7 @@ const ITENS_MENU = [
   ['Configurações', () => { estado.vista = 'configuracoes'; }],
   ['Histórico Gastos de Viagens', () => { estado.vista = 'comparar'; }],
   ['Sobre e avisos legais', () => { estado.vista = 'sobre'; }],
+  ...(sugestoesAtivas() ? [['💡 Enviar sugestão de melhoria', () => { abrirSugestao(VERSAO_APP); return true; }]] : []),
 ];
 const executarItemMenu = (acao) => { if (!acao()) render({ trocaDeTela: true }); };
 

@@ -15,8 +15,8 @@ using Microsoft.Win32;
 [assembly: AssemblyProduct("Planejar Rotas com Checklist")]
 [assembly: AssemblyCompany("Grupo DK2")]
 [assembly: AssemblyCopyright("(c) 2026 Grupo DK2")]
-[assembly: AssemblyVersion("13.6.0.0")]
-[assembly: AssemblyFileVersion("13.6.0.0")]
+[assembly: AssemblyVersion("13.7.0.0")]
+[assembly: AssemblyFileVersion("13.7.0.0")]
 
 static class Instalador
 {
@@ -114,7 +114,7 @@ static class Instalador
         {
             string ps = Path.Combine(Environment.SystemDirectory, @"WindowsPowerShell\v1.0\powershell.exe");
             k.SetValue("DisplayName", "Planejar Rotas com Checklist");
-            k.SetValue("DisplayVersion", "13.6.0");
+            k.SetValue("DisplayVersion", "13.7.0");
             k.SetValue("Publisher", "Grupo DK2");
             k.SetValue("InstallLocation", destino);
             k.SetValue("DisplayIcon", Path.Combine(destino, "planejar-rotas.ico"));

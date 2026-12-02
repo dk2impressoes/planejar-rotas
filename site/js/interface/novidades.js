@@ -3,6 +3,13 @@
 // (offline/preparacao.js): é ela que aparece como primeira tela depois de uma atualização.
 export const NOVIDADES = [
   {
+    versao: '13.7.0',
+    data: '2026-12-01',
+    itens: [
+      '💡 Enviar sugestão de melhoria: no Menu (e na tela "Sobre"), escreva sua ideia e envie para a DK² Impressões 3D. Sua sugestão ajuda a melhorar o app.',
+    ],
+  },
+  {
     versao: '13.6.0',
     data: '2026-12-01',
     itens: [
