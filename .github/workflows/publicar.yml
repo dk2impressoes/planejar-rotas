@@ -41,5 +41,7 @@ jobs:
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site   # somente a pasta pública
+      - name: Esperar o GitHub registrar o pacote do site
+        run: sleep 30   # sem a espera, o deploy-pages às vezes não acha o pacote recém-enviado (02/12/2026)
       - id: deploy
         uses: actions/deploy-pages@v4
