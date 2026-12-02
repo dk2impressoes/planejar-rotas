@@ -1,8 +1,8 @@
 {
-  "versao_app": "13.4.0",
+  "versao_app": "13.5.0",
   "versao_conjunto": "2026.12.02-f2929fc9ba90",
-  "cache_app": "app-v13.4.0-83ab9d8bc6b5",
-  "gerado_em": "2026-12-02T00:50:25Z",
+  "cache_app": "app-v13.5.0-036cebf415d7",
+  "gerado_em": "2026-12-02T01:06:45Z",
   "arquivos": [
     {
       "caminho": "dados/anp.json",
@@ -169,14 +169,14 @@
     {
       "caminho": "js/armazenamento/exportacao.js",
       "tipo": "app",
-      "tamanho": 8989,
-      "sha256": "94498421c1fcafd427b2b478b35836796b41260fddba3e52e8b2923f9b16ed16"
+      "tamanho": 9024,
+      "sha256": "c2f54368300e0151daf0e48e99bcbf195d2141d40963025072fe90aabf7e83ed"
     },
     {
       "caminho": "js/dominio/aluguel.js",
       "tipo": "app",
-      "tamanho": 3639,
-      "sha256": "3952e58504fa3db05b7451058f5025887df05b72c8200e86db9508cff7a90571"
+      "tamanho": 4317,
+      "sha256": "b760214892d1a2eda8e239c9141ceb0c2236972bd88539082a6b60da5248e0c5"
     },
     {
       "caminho": "js/dominio/calculo.js",
@@ -187,8 +187,8 @@
     {
       "caminho": "js/dominio/combustivel.js",
       "tipo": "app",
-      "tamanho": 13228,
-      "sha256": "328d4e060726262c95f133bf81521c19393f39b07f5fad21d2dcee637a88bf81"
+      "tamanho": 13269,
+      "sha256": "d33d50b62aaff95e1999330222c78cbce69095b0f3288788f1fbdc67e41062f4"
     },
     {
       "caminho": "js/dominio/comparacao.js",
@@ -289,20 +289,20 @@
     {
       "caminho": "js/interface/novidades.js",
       "tipo": "app",
-      "tamanho": 3688,
-      "sha256": "fbef7763af166ca57bdedb26de817a073827a0870f5a0c880ec3f45fddaaeafb"
+      "tamanho": 4042,
+      "sha256": "5fe1f9dfbc1d5d7fed120b2bc6b64c73439dfd02b2653d6309361b94a247784d"
     },
     {
       "caminho": "js/interface/revisao.js",
       "tipo": "app",
-      "tamanho": 54111,
-      "sha256": "fe7931f332e71509ed98b6ac6a2af25d837c75833178d4f3148d132eacac895a"
+      "tamanho": 54312,
+      "sha256": "69a2a6e5668f9611cfea4bebafc480e1fe0b428452b12b6bcd9134e9e2c0964c"
     },
     {
       "caminho": "js/interface/telas.js",
       "tipo": "app",
-      "tamanho": 40092,
-      "sha256": "aedaf6d47878da8edb4e21e6062802ef4bd31bc1ae20246b9cd800be8172117b"
+      "tamanho": 41165,
+      "sha256": "3739e39bc2c80f32f55f3df8fa18d59ac9845a441210aef098e85ab4bffc5b0f"
     },
     {
       "caminho": "js/interface/termos.js",
@@ -314,7 +314,7 @@
       "caminho": "js/offline/preparacao.js",
       "tipo": "app",
       "tamanho": 7522,
-      "sha256": "0ce9ae4cb957f81b70ee51fa601d0b5fe1b803d909cbd31b4b3a598d97ae9268"
+      "sha256": "8046ef39ec4963ca3df55f36cb1472e380c3c16bdb7b0db9f6bbc1d9714714be"
     },
     {
       "caminho": "js/servicos/bases.js",

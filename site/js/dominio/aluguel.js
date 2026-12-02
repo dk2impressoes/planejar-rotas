@@ -37,7 +37,9 @@ export function contarDiarias(inicioISO, fimISO) {
 }
 
 /**
- * Custo estimado do aluguel. Com diária cotada pela pessoa, usa ela; senão, a diária típica da categoria.
+ * Custo do aluguel. Ordem de preferência:
+ * 1) valor total que a pessoa cotou na locadora, na própria conta dela (exato, com taxas e proteções);
+ * 2) diária que ela cotou × diárias; 3) diária típica da categoria × diárias (referência).
  * Devolve null se o carro não for alugado ou faltarem as datas.
  */
 export function calcularAluguel(veiculo, inicioISO, fimISO) {
@@ -45,10 +47,17 @@ export function calcularAluguel(veiculo, inicioISO, fimISO) {
   const cat = categoriaAluguel(veiculo.aluguelCategoria);
   const diarias = contarDiarias(inicioISO, fimISO);
   if (!cat || !diarias) return null;
+  const arred = (x) => Math.round(x * 100) / 100;
+  const totalCotado = Number(veiculo.aluguelTotal);
+  if (Number.isFinite(totalCotado) && totalCotado > 0) {
+    return {
+      categoria: cat.valor, diarias, diaria: arred(totalCotado / diarias), origem: 'total', locadora: veiculo.aluguelLocadora || '',
+      total: arred(totalCotado), faixa: null, consultado_em: CONSULTADO_EM,
+    };
+  }
   const cotada = Number(veiculo.aluguelDiaria);
   const temCotacao = Number.isFinite(cotada) && cotada > 0;
   const diaria = temCotacao ? cotada : cat.tipica;
-  const arred = (x) => Math.round(x * 100) / 100;
   return {
     categoria: cat.valor, diarias, diaria, origem: temCotacao ? 'cotada' : 'referencia',
     total: arred(diarias * diaria), faixa: { min: arred(diarias * cat.min), max: arred(diarias * cat.max) },
@@ -63,5 +72,7 @@ export function validarAluguel(veiculo) {
   if (!categoriaAluguel(veiculo.aluguelCategoria)) e.aluguelCategoria = 'Escolha a categoria do carro alugado.';
   const d = veiculo.aluguelDiaria;
   if (d !== null && d !== undefined && d !== '' && !(Number(d) > 0 && Number(d) < 5000)) e.aluguelDiaria = 'Informe a diária em reais, entre R$ 1 e R$ 5.000, ou deixe em branco.';
+  const t = veiculo.aluguelTotal;
+  if (t !== null && t !== undefined && t !== '' && !(Number(t) > 0 && Number(t) < 200000)) e.aluguelTotal = 'Informe o valor total em reais ou deixe em branco.';
   return e;
 }

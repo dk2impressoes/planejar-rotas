@@ -701,10 +701,12 @@ function resumoSimples(ctx, r) {
           'Pesquisa da ANP desatualizada. Confira o preço do posto para melhorar a estimativa.') : null)],
       el('dt', {}, '🚧 Pedágios'), el('dd', {}, pedagio),
       r.aluguel ? [el('dt', {}, '🚘 Aluguel do carro'), el('dd', {},
-        `cerca de ${reais(r.aluguel.total)} (${r.aluguel.diarias} ${r.aluguel.diarias === 1 ? 'diária' : 'diárias'} de ${reais(r.aluguel.diaria)})`,
-        el('small', { class: 'linha-menor' }, r.aluguel.origem === 'cotada'
+        `${r.aluguel.origem === 'total' ? '' : 'cerca de '}${reais(r.aluguel.total)} (${r.aluguel.diarias} ${r.aluguel.diarias === 1 ? 'diária' : 'diárias'} de ${reais(r.aluguel.diaria)})`,
+        el('small', { class: 'linha-menor' }, r.aluguel.origem === 'total'
+          ? `Valor total que você cotou${r.aluguel.locadora ? ` na ${r.aluguel.locadora}` : ''}.`
+          : r.aluguel.origem === 'cotada'
           ? 'Com a diária que você cotou. Proteções, taxas e motorista adicional podem somar.'
-          : `Diária típica da categoria ${r.aluguel.categoria} pesquisada em ${isoParaBr(r.aluguel.consultado_em)}; pode ficar entre ${reais(r.aluguel.faixa.min)} e ${reais(r.aluguel.faixa.max)}. Cote na locadora e informe a diária no passo do veículo.`))] : null,
+          : `Diária típica da categoria ${r.aluguel.categoria} pesquisada em ${isoParaBr(r.aluguel.consultado_em)}; pode ficar entre ${reais(r.aluguel.faixa.min)} e ${reais(r.aluguel.faixa.max)}. Cote na locadora com a sua conta e informe o valor total no passo do veículo.`))] : null,
       !simples && alimentacao.length ? [el('dt', {}, 'Alimentação nas paradas'), el('dd', {}, reais(alimentacao.reduce((total, valor) => total + valor, 0)))] : null),
     el('p', { class: 'ajuda' }, 'Valores aproximados, sem trânsito em tempo real. Confira as regras e os preços antes de sair.'));
 }

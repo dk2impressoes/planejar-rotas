@@ -3,6 +3,13 @@
 // (offline/preparacao.js): é ela que aparece como primeira tela depois de uma atualização.
 export const NOVIDADES = [
   {
+    versao: '13.5.0',
+    data: '2026-12-01',
+    itens: [
+      '🚘 Aluguel com valor exato: no passo do veículo, toque em "Cotar na Localiza", "Cotar na Movida", "Cotar na Unidas" ou "Cotar na KAYAK". O site abre em outra aba para você entrar com a sua conta e cotar; depois, informe o valor total aqui e o resumo usa esse valor.',
+    ],
+  },
+  {
     versao: '13.4.0',
     data: '2026-12-01',
     itens: [

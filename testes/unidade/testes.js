@@ -1013,3 +1013,11 @@ teste('Rodízio: sem a placa cair no rodízio, não há aviso (nem "possível ro
   const r = calcularViagem(v, null, '2027-01-01T00:00:00Z');
   verdade(!r.alertas.some((a) => a.tipo === 'Rodízio')); igual(r.rodizio.alertasPlaca.length, 0); igual(r.rodizio.ignorado, false);
 });
+
+teste('Aluguel: o valor total cotado na locadora tem prioridade e é exato', () => {
+  const ini = '2027-03-15T11:00:00Z', fim = '2027-03-18T09:00:00Z';
+  const a = calcularAluguel({ aluguel: 'Sim', aluguelCategoria: 'Econômico', aluguelDiaria: 90, aluguelTotal: 412.5, aluguelLocadora: 'Localiza' }, ini, fim);
+  igual(a.origem, 'total'); igual(a.total, 412.5); igual(a.diaria, 137.5); igual(a.locadora, 'Localiza'); igual(a.faixa, null);
+  verdade(validarAluguel({ aluguel: 'Sim', aluguelCategoria: 'SUV', aluguelTotal: -1 }).aluguelTotal);
+  verdade(!validarAluguel({ aluguel: 'Sim', aluguelCategoria: 'SUV', aluguelTotal: '' }).aluguelTotal);
+});

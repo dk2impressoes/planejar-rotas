@@ -45,8 +45,8 @@ export const ESQUEMA_VIAGEM = {
     paradas: { type: 'object', properties: { ida: { type: 'array', maxItems: 30, items: parada }, volta: { type: 'array', maxItems: 30, items: parada } } },
     veiculo: {
       type: 'object',
-      properties: Object.fromEntries(['categoria', 'combustivel', 'flex', 'rodagemDupla', 'aluguel', 'aluguelCategoria'].map((k) => [k, txt(40)])
-        .concat(['consumo', 'consumoEtanol', 'consumoGasolina', 'tanque', 'saida', 'reserva', 'perda', 'eixos', 'precoUltimo', 'distanciaMaxima', 'margemKm', 'margemRodizioMin', 'aluguelDiaria'].map((k) => [k, numOuNulo]))
+      properties: Object.fromEntries(['categoria', 'combustivel', 'flex', 'rodagemDupla', 'aluguel', 'aluguelCategoria', 'aluguelLocadora'].map((k) => [k, txt(40)])
+        .concat(['consumo', 'consumoEtanol', 'consumoGasolina', 'tanque', 'saida', 'reserva', 'perda', 'eixos', 'precoUltimo', 'distanciaMaxima', 'margemKm', 'margemRodizioMin', 'aluguelDiaria', 'aluguelTotal'].map((k) => [k, numOuNulo]))
         .concat([['finalPlaca', { type: 'string', pattern: '^\\d?$' }]])),
     },
     viajantes: { type: 'array', maxItems: 50, items: { type: 'object', properties: { id: txt(60), salvaId: txt(60), nome: txt(80), nascimento: txt(10), faixa: txt(30), condutor: { type: 'boolean' } } } },
