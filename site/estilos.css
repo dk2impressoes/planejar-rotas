@@ -323,3 +323,8 @@ main, .menu, .aviso-versao { overflow-wrap: break-word; }
   main table td[data-rotulo]::before { content: attr(data-rotulo) ": "; font-weight: 700; }
   .tabela-rolagem { overflow-x: visible; }
 }
+
+/* Compartilhar e sugestão: caixas e textos alinhados à esquerda dentro da janela */
+.itens-compartilhar { text-align: left; }
+.itens-compartilhar .campo-check { justify-content: flex-start; }
+#titulo-sugestao ~ .campo { text-align: left; }

@@ -1,8 +1,8 @@
 {
   "versao_app": "13.7.0",
   "versao_conjunto": "2026.12.02-f2929fc9ba90",
-  "cache_app": "app-v13.7.0-af4a62d214c8",
-  "gerado_em": "2026-12-02T01:30:08Z",
+  "cache_app": "app-v13.7.0-85201f6972d4",
+  "gerado_em": "2026-12-02T01:32:49Z",
   "arquivos": [
     {
       "caminho": "dados/anp.json",
@@ -91,8 +91,8 @@
     {
       "caminho": "estilos.css",
       "tipo": "app",
-      "tamanho": 22259,
-      "sha256": "b60fbfcc196ad7c8481a996c731c62dfd543142b4ca738027d8d85198a48716b"
+      "tamanho": 22503,
+      "sha256": "c9fa20209c3c2ce75d087d907f2cb59173f53ed3624a3253f161b87aef75affb"
     },
     {
       "caminho": "favicon.ico",
@@ -175,8 +175,8 @@
     {
       "caminho": "js/dominio/aluguel.js",
       "tipo": "app",
-      "tamanho": 4317,
-      "sha256": "b760214892d1a2eda8e239c9141ceb0c2236972bd88539082a6b60da5248e0c5"
+      "tamanho": 4261,
+      "sha256": "eb2a9831769a0d57f57cfb77ef77fe774f5ae69acc1498b97d9652ac0ca9a2b0"
     },
     {
       "caminho": "js/dominio/calculo.js",

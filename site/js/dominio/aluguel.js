@@ -7,10 +7,10 @@ export const CONSULTADO_EM = '2026-12-01';
 
 // Faixas de diária (R$, com quilometragem livre, sem proteções extras), em ordem alfabética.
 export const CATEGORIAS_ALUGUEL = Object.freeze([
-  { valor: 'Econômico', texto: 'Econômico (Mobi, Kwid ou similar)', min: 65, tipica: 110, max: 150 },
-  { valor: 'Intermediário', texto: 'Intermediário (HB20, Polo, Onix automático ou similar)', min: 115, tipica: 140, max: 200 },
-  { valor: 'Minivan', texto: 'Minivan (Spin ou similar, 7 lugares)', min: 170, tipica: 300, max: 430 },
-  { valor: 'SUV', texto: 'SUV (Creta, Compass ou similar)', min: 120, tipica: 220, max: 330 },
+  { valor: 'Econômico', texto: 'Econômico (Mobi, Kwid)', min: 65, tipica: 110, max: 150 },
+  { valor: 'Intermediário', texto: 'Intermediário (HB20, Polo, Onix)', min: 115, tipica: 140, max: 200 },
+  { valor: 'Minivan', texto: 'Minivan (Spin, 7 lugares)', min: 170, tipica: 300, max: 430 },
+  { valor: 'SUV', texto: 'SUV (Creta, Compass)', min: 120, tipica: 220, max: 330 },
 ]);
 
 export const FONTES_ALUGUEL = Object.freeze([
