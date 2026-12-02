@@ -17,6 +17,7 @@ export const NOVIDADES = [
       '❔ Toda ajuda no "?": as explicações que ficavam escritas embaixo dos campos agora abrem no "?", que fica sempre alinhado à direita. Tocou fora, o balão some.',
       '⚙️ Configurações e ajuda: organizadas em grupos (Aparência, Dados e conexão, Aplicativo, Ajuda e suporte, Sobre), com um "?" em cada opção. Ali também ficam "Enviar sugestão de melhoria", "Novidades da versão" e "Sobre e avisos legais".',
       '🎨 Cores do app: escolha entre as cores atuais do site e as cores novas, em Configurações e ajuda.',
+      '🎂 Idade na hora: ao digitar a data de nascimento de uma pessoa, a idade que ela terá no dia da viagem aparece logo ao lado da data.',
     ],
   },
   {

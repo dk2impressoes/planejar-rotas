@@ -1,8 +1,8 @@
 {
   "versao_app": "13.8.0",
   "versao_conjunto": "2026.12.02-f2929fc9ba90",
-  "cache_app": "app-v13.8.0-f88ffe11b543",
-  "gerado_em": "2026-12-02T09:21:31Z",
+  "cache_app": "app-v13.8.0-085098b1b0db",
+  "gerado_em": "2026-12-02T09:27:52Z",
   "arquivos": [
     {
       "caminho": "dados/anp.json",
@@ -289,8 +289,8 @@
     {
       "caminho": "js/interface/novidades.js",
       "tipo": "app",
-      "tamanho": 6354,
-      "sha256": "81e24fe09f5296d368f93ca5b9fd570c5c1695e9b8c74067efa9557c0c05b635"
+      "tamanho": 6499,
+      "sha256": "a64dfd8a5901bdb11bd1cab611d087c1ba565b95abf72f9069027a05c7a2c3d2"
     },
     {
       "caminho": "js/interface/painel.js",
@@ -313,8 +313,8 @@
     {
       "caminho": "js/interface/telas.js",
       "tipo": "app",
-      "tamanho": 45522,
-      "sha256": "018fd946abd1f05690b559dd126053b77450d911d45ad2b150e68f770a937a6b"
+      "tamanho": 45825,
+      "sha256": "107029893945b4db5dea2887f2015d196c4b6b5f8a00a4e72266e55c6263c2e3"
     },
     {
       "caminho": "js/interface/termos.js",

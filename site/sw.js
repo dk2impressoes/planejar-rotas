@@ -2,7 +2,7 @@
 // Service Worker (Seção 13). Cache versionado; ativa na próxima abertura; o antigo só sai depois.
 // A linha abaixo é reescrita por scripts/gerar_manifesto: o nome muda sempre que um arquivo do app muda,
 // o que faz o navegador instalar a nova versão.
-const CACHE = 'app-v13.8.0-f88ffe11b543';
+const CACHE = 'app-v13.8.0-085098b1b0db';
 
 self.addEventListener('install', (evento) => {
   evento.waitUntil((async () => {

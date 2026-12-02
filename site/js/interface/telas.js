@@ -329,6 +329,12 @@ function blocoPrecoCarro(ctx, mudar) {
 // Parte "O que levar": as listas, separadas do cadastro para a tela não ficar comprida.
 let pessoaAberta = null;
 
+// A idade aparece sozinha ao lado da data de nascimento, calculada para o dia da ida.
+function rotuloNascimento(p, docs) {
+  const n = docs.idade?.idadeMin;
+  return p.nascimento && Number.isFinite(n) ? `Data de nascimento · ${n} ${n === 1 ? 'ano' : 'anos'} na viagem` : 'Data de nascimento';
+}
+
 function resumoPessoa(p, docs, conf) {
   const partes = [];
   if (docs.idade?.idadeMin !== undefined && docs.idade.idadeMin !== null) {
@@ -372,7 +378,7 @@ function parteQuemVai(ctx) {
     return el('li', { class: 'cartao pessoa-aberta' },
       el('h3', {}, p.nome || `Pessoa ${i + 1}`),
       campo({ id: `p.${p.id}.nome`, explicacao: EXPLICA.nomePessoa, rotulo: 'Nome ou apelido', valor: p.nome, erro: erros[`viajante.${i}.nome`], attrs: { maxlength: 80, autocomplete: 'off' }, aoMudar: mudar('nome') }),
-      campo({ id: `p.${p.id}.nasc`, explicacao: EXPLICA.nascimento, rotulo: 'Data de nascimento', tipo: 'data', passado: true, valor: p.nascimento, erro: erros[`viajante.${i}.nascimento`] || (p.nascimento ? null : erros[`viajante.${i}.faixa`]), ajuda: 'Serve para saber quais documentos e cadeirinha levar. Fica só neste aparelho.', aoMudar: mudar('nascimento', true) }),
+      campo({ id: `p.${p.id}.nasc`, explicacao: EXPLICA.nascimento, rotulo: rotuloNascimento(p, docs), tipo: 'data', passado: true, valor: p.nascimento, erro: erros[`viajante.${i}.nascimento`] || (p.nascimento ? null : erros[`viajante.${i}.faixa`]), ajuda: 'Serve para saber quais documentos e cadeirinha levar. Fica só neste aparelho.', aoMudar: mudar('nascimento', true) }),
       p.nascimento ? null : recolhido(`r-faixa-${p.id}`, 'Prefere não informar a data? Escolha a idade aproximada',
         campo({ id: `p.${p.id}.faixa`, explicacao: EXPLICA.faixa, rotulo: 'Idade aproximada', tipo: 'select', lista: FAIXAS, valor: p.faixa, aoMudar: mudar('faixa', true) })),
       podeDirigirNaSaida(p, inicio) ? campo({ id: `p.${p.id}.condutor`, explicacao: EXPLICA.condutor, rotulo: '🚗 Esta pessoa vai dirigir', tipo: 'checkbox', valor: p.condutor, aoMudar: mudar('condutor', true) }) : null,
