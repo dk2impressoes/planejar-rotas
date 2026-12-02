@@ -5,6 +5,7 @@ import { el, campo, botao, anunciar, escolha, recolhido, explicar, reais, anexar
 import { derivados, validarVeiculo } from '../dominio/combustivel.js';
 import { novaParada, novoViajante, novoId, modeloListaIndividual, separadorDaLista, chaveItemLista, TELA, ehSimples } from '../dominio/viagem.js';
 import { salvasDisponiveis, ordenar } from '../dominio/pessoas.js';
+import { escolhaDeCaminhos } from './revisao.js';
 import { CATEGORIAS_ALUGUEL, LOCADORAS, FONTES_ALUGUEL, CONSULTADO_EM, categoriaAluguel } from '../dominio/aluguel.js';
 import { FAIXAS, documentosDoViajante, idadeNaViagem, podeDirigirNaSaida, AVISO_FIXO } from '../dominio/documentos.js';
 import { EXPLICA } from './explicacoes.js';
@@ -130,6 +131,7 @@ export function tela2(ctx) {
   return el('div', {},
     seletorLugar({ id: 'origem', explicacao: EXPLICA.origem, rotulo: 'De onde você sai?', valor: v.origem, erro: erros.origem, ctx, comGeolocalizacao: true, aoEscolher: (l) => ctx.alterar((vv) => { vv.origem = l; }, { render: true }) }),
     seletorLugar({ id: 'destino', explicacao: EXPLICA.destino, rotulo: 'Para onde você vai?', valor: v.destino, erro: erros.destino, ctx, aoEscolher: (l) => ctx.alterar((vv) => { vv.destino = l; }, { render: true }) }),
+    escolhaDeCaminhos(ctx),
     el('p', { class: 'ajuda' }, '🔒 Para achar o lugar, o que você digita vai para um serviço de mapas gratuito. Seu nome e a placa do carro nunca são enviados.'));
 }
 

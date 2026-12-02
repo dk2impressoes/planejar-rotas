@@ -68,7 +68,8 @@ async function calcularRotas({ forcar = false } = {}) {
   estado.controleRota?.abort();
   const controle = new AbortController();
   estado.controleRota = controle;
-  estado.estadoRota = { calculando: true, mensagem: 'Calculando rotas…' };
+  estado.estadoRota = { calculando: true, mensagem: 'Buscando os caminhos…' };
+  let calculou = false;
   if (estado.vista === 'assistente') render();
   const mensagens = [];
   for (const s of ['ida', 'volta']) {
@@ -78,6 +79,7 @@ async function calcularRotas({ forcar = false } = {}) {
     // Cache: sem alteração, sem nova consulta (Seção 9.3) — a não ser que a pessoa peça "Recalcular".
     if (!forcar && v.rotas[s]?.chave === chave && v.rotas[s].situacao !== SITUACAO.DESATUALIZADO) continue;
     let resp;
+    calculou = true;
     try {
       resp = await calcularRota(pontos, { sinal: controle.signal });
     } catch {
@@ -111,7 +113,16 @@ async function calcularRotas({ forcar = false } = {}) {
   }
   registrarAlteracao(v);
   await salvar();
-  estado.estadoRota = mensagens.length ? { erro: true, mensagem: mensagens.join(' ') } : { mensagem: '' };
+  // Diz o que a busca encontrou, para a pessoa saber que algo aconteceu.
+  const resumo = ['ida', 'volta'].map((s) => {
+    const r = v.rotas[s];
+    if (!r || r.chave !== chaveRota(v, s)) return null;
+    const opcoes = r.alternativas?.length > 1 ? r.alternativas.length
+      : (r.trechos || []).some((t) => t?.alternativas?.length > 1) ? 'várias' : 1;
+    return `${s === 'ida' ? 'ida' : 'volta'} com ${opcoes === 1 ? '1 caminho' : `${opcoes} opções de caminho`}`;
+  }).filter(Boolean);
+  estado.estadoRota = mensagens.length ? { erro: true, mensagem: mensagens.join(' ') }
+    : { mensagem: forcar || calculou ? `✔ Caminhos atualizados: ${resumo.join('; ')}.` : '' };
   if (estado.vista === 'assistente') render();
   return v;
 }
@@ -642,6 +653,14 @@ function vistaAssistente() {
   if (n === 6) {
     ctx.resultado = calcularViagem(v, bases);
     setTimeout(() => buscarCidadesRecomendadas(ctx.resultado), 0);
+  }
+  // Passo "Para onde": busca os caminhos sozinho para a pessoa escolher (uma vez por combinação de lugares).
+  if (n === 2 && online() && v.origem && v.destino && !estado.estadoRota.calculando) {
+    const chaves = ['ida', 'volta'].map((s) => chaveRota(v, s)).join('|');
+    if (['ida', 'volta'].some((s) => v.rotas[s]?.chave !== chaveRota(v, s)) && estado.ultimaBuscaCaminhos !== chaves) {
+      estado.ultimaBuscaCaminhos = chaves;
+      setTimeout(() => calcularRotas(), 0);
+    }
   }
   const conteudo = TELAS[n - 1](ctx);
   const passos = telasDoModo(v);

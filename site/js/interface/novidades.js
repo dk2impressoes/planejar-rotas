@@ -3,6 +3,14 @@
 // (offline/preparacao.js): é ela que aparece como primeira tela depois de uma atualização.
 export const NOVIDADES = [
   {
+    versao: '13.6.0',
+    data: '2026-12-01',
+    itens: [
+      '🔀 Escolher o caminho ao editar: no passo "De onde sai e para onde vai", o app busca os caminhos sozinho e mostra as opções da ida e da volta com distância, tempo e pedágios. Toque no que quiser fazer.',
+      '🔄 O antigo botão "Recalcular o caminho" agora se chama "Buscar os caminhos de novo", explica para que serve e avisa o que encontrou (quantas opções de caminho na ida e na volta).',
+    ],
+  },
+  {
     versao: '13.5.0',
     data: '2026-12-01',
     itens: [

@@ -3,7 +3,7 @@
 import { el, botao, selo, reais, km, litros, campo, recolhido, anunciar, lerDinheiro, formatarDinheiro, configurarCampoDinheiro } from './dom.js';
 import { formatarDataHora, formatarDuracao } from '../dominio/tempo.js';
 import { SITUACAO, COBRANCA } from '../dominio/situacao.js';
-import { pontosDaRota, separadorDaLista, TELA, ehSimples } from '../dominio/viagem.js';
+import { pontosDaRota, separadorDaLista, TELA, ehSimples, chaveRota } from '../dominio/viagem.js';
 import { distanciaM, localizarNaRota } from '../dominio/geo.js';
 import { situacaoDasBases } from '../servicos/bases.js';
 import { resumoAlternativas, resumoAlternativasTrechos } from '../dominio/calculo.js';
@@ -143,15 +143,57 @@ function blocoRotas(ctx, r) {
     }
     return el('div', { class: 'cartao-caminho' }, ...filhos);
   });
+  return bloco('Caminho', 2, ctx, ...linhas, ...controlesDeCaminho(ctx));
+}
+
+// Mensagem do cálculo e o botão que consulta o serviço de mapas de novo.
+function controlesDeCaminho(ctx) {
   const estado = ctx.estadoRota;
-  return bloco('Caminho', 2, ctx,
-    ...linhas,
+  return [
     estado.mensagem ? el('p', { class: estado.erro ? 'erro' : 'ajuda', role: estado.erro ? 'alert' : 'status' }, estado.mensagem) : null,
     el('div', { class: 'acoes nao-imprimir' },
       online()
-        ? botao(estado.calculando ? 'Calculando…' : 'Recalcular o caminho', () => ctx.calcularRotas({ forcar: true }), { classe: 'secundario', desativado: estado.calculando })
-        : el('p', { class: 'aviso' }, '⚠ Sem internet: o cálculo de novas rotas está indisponível. Use a entrada manual.'),
-      estado.calculando ? botao('Cancelar', () => ctx.cancelarRotas(), { classe: 'secundario' }) : null));
+        ? botao(estado.calculando ? 'Buscando caminhos…' : '🔄 Buscar os caminhos de novo', () => ctx.calcularRotas({ forcar: true }), { classe: 'secundario', desativado: estado.calculando })
+        : el('p', { class: 'aviso' }, '⚠ Sem internet: não dá para buscar caminhos agora. Use a entrada manual.'),
+      estado.calculando ? botao('Cancelar', () => ctx.cancelarRotas(), { classe: 'secundario' }) : null),
+    online() ? el('p', { class: 'ajuda nao-imprimir' }, 'Consulta o serviço de mapas outra vez: use se o caminho não carregou, ficou desatualizado ou para ver se surgiram outras opções. Depois de buscar, o caminho em uso volta a ser a opção 1; escolha de novo, se quiser outra.') : null,
+  ];
+}
+
+/** Passo "Para onde": escolha do caminho de ida e de volta, quando houver mais de um. */
+export function escolhaDeCaminhos(ctx) {
+  const { v } = ctx;
+  if (!v.origem || !v.destino) return null;
+  const sentidos = ['ida', 'volta'].map((s) => {
+    const pts = pontosDaRota(v, s);
+    if (pts.some((p) => !p)) return null;
+    const n = pts.length - 1;
+    const rota = v.rotas?.[s];
+    const atual = rota && rota.chave === chaveRota(v, s);
+    const filhos = [el('h3', { class: 'caminho-titulo' }, `${s === 'ida' ? '🚗 Ida' : '🏠 Volta'}: ${cidadeDe(pts[0])} → ${cidadeDe(pts[n])}`)];
+    if (!atual) {
+      filhos.push(el('p', { class: 'ajuda' }, ctx.estadoRota.calculando ? '⏳ Buscando os caminhos…' : 'Os caminhos ainda não foram buscados.'));
+    } else {
+      const alts = resumoAlternativas(v, ctx.bases, s);
+      const porTrecho = n > 1 ? resumoAlternativasTrechos(v, ctx.bases, s) : [];
+      if (alts.length) filhos.push(opcoesDeCaminho(ctx, s, alts));
+      else if (porTrecho.length) {
+        for (const t of porTrecho) {
+          filhos.push(opcoesDeCaminho(ctx, s, t.opcoes, (k) => ctx.escolherAlternativaTrecho(s, t.trecho, k),
+            `Trecho ${t.trecho + 1}: ${cidadeDe(t.de)} → ${cidadeDe(t.para)}`));
+        }
+      } else {
+        const km0 = (rota.legs || []).reduce((a, l) => a + l.km, 0);
+        filhos.push(el('p', {}, `${km(km0)} · ${formatarDuracao((rota.legs || []).reduce((a, l) => a + l.duracao_s, 0))}`),
+          el('p', { class: 'ajuda' }, 'O serviço de mapas encontrou um caminho só para este sentido.'));
+      }
+    }
+    return el('div', { class: 'cartao-caminho' }, ...filhos);
+  }).filter(Boolean);
+  return el('section', { class: 'cartao', 'aria-labelledby': 't-qual-caminho' },
+    el('h2', { id: 't-qual-caminho' }, '🔀 Qual caminho você quer fazer?'),
+    el('p', { class: 'ajuda' }, 'Compare distância, tempo e pedágios e toque no caminho que prefere. Dá para mudar depois no resumo.'),
+    ...sentidos, ...controlesDeCaminho(ctx));
 }
 
 function tabelaItinerario(r, s) {
