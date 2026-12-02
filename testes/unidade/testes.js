@@ -11,6 +11,8 @@ import { calcularViagem } from '../../site/js/dominio/calculo.js';
 import { exportar, conferirImportacao } from '../../site/js/armazenamento/exportacao.js';
 import { validar } from '../../site/js/servicos/esquema.js';
 import { baixarTexto } from '../../site/js/servicos/bases.js';
+import { mesmoCaminho, comCaminhoEmUso } from '../../site/js/dominio/geo.js';
+import { calcularRota } from '../../site/js/servicos/roteador.js';
 import { pedirArmazenamentoPermanente } from '../../site/js/armazenamento/db.js';
 import { registrarResultado, disjuntorAberto, consultarJSON } from '../../site/js/servicos/http.js';
 import { sugerirDescansos } from '../../site/js/dominio/descanso.js';
@@ -1125,4 +1127,43 @@ teste('Armazenamento permanente: pede uma vez por sessão e guarda a data do ped
   await pedirArmazenamentoPermanente(opcoes);
   await pedirArmazenamentoPermanente(opcoes);
   igual(pedidos, 1); igual(guardado.pedidoPersistencia, 1000);
+});
+
+// ---------- Mais de um caminho ----------
+const caminhoPor = (lonMeio, extra = {}) => [{ km: 50, duracao_s: 3000, amostras: [{ c: [-47, -23], dt: 0 }, { c: [lonMeio, -23.2], dt: 1500 }, { c: [-47, -23.4], dt: 3000 }], ...extra }];
+teste('Caminhos: traçado igual é reconhecido e traçado diferente não', () => {
+  verdade(mesmoCaminho(caminhoPor(-47), caminhoPor(-47.002)));
+  verdade(!mesmoCaminho(caminhoPor(-47), caminhoPor(-47.2)));
+});
+teste('Caminhos: procurar opções nunca troca o caminho em uso', () => {
+  const emUso = caminhoPor(-47.2);
+  const a = comCaminhoEmUso([caminhoPor(-47), caminhoPor(-47.2)], emUso);
+  igual(a.escolhida, 1); verdade(a.opcoes[1] === emUso);
+  const b = comCaminhoEmUso([caminhoPor(-47), caminhoPor(-46.8), caminhoPor(-46.6)], emUso);
+  igual(b.escolhida, 0); igual(b.opcoes.length, 3); verdade(b.opcoes[0] === emUso);
+  igual(comCaminhoEmUso([caminhoPor(-47.2)], emUso).opcoes.length, 1);
+});
+const polyline6 = (pontos) => {
+  let ant = [0, 0], s = '';
+  for (const [lon, lat] of pontos) {
+    const at = [Math.round(lat * 1e6), Math.round(lon * 1e6)];
+    at.forEach((x, e) => { let n = (x - ant[e]) * 2; if (n < 0) n = -n - 1; while (n >= 32) { s += String.fromCharCode((n % 32) + 32 + 63); n = Math.floor(n / 32); } s += String.fromCharCode(n + 63); });
+    ant = at;
+  }
+  return s;
+};
+teste('Caminhos: OSRM com um caminho só é completado pelo Valhalla, sem repetir; falha do Valhalla não atrapalha', async () => {
+  const trip = (lon) => ({ trip: { legs: [{ shape: polyline6([[-47, -23], [lon, -23.2], [-47, -23.4]]), summary: { length: 50, time: 3000 }, maneuvers: [{ begin_shape_index: 0, end_shape_index: 2, time: 3000 }] }] } });
+  let valhallaFora = false;
+  await comFetch(async (url) => {
+    if (String(url).includes('valhalla')) return valhallaFora ? new Response('', { status: 503 }) : new Response(JSON.stringify({ ...trip(-47), alternates: [trip(-47.2)] }));
+    return new Response(JSON.stringify({ code: 'Ok', routes: [{ legs: [{ distance: 50000, duration: 2900, steps: [{ geometry: { coordinates: [[-47, -23], [-47, -23.2], [-47, -23.4]] }, duration: 2900 }] }] }] }));
+  }, async () => {
+    const pts = [{ lat: -23, lon: -47 }, { lat: -23.4, lon: -47 }];
+    const r = await calcularRota(pts);
+    igual(r.dados.alternativas.length, 2); verdade(r.dados.alternativas[0][0].servico.startsWith('OSRM')); verdade(r.dados.alternativas[1][0].servico.startsWith('Valhalla'));
+    valhallaFora = true;
+    const q = await calcularRota(pts);
+    igual(q.status, 'ok'); igual(q.dados.alternativas.length, 1); verdade(q.dados.completa === false, 'procura de novo depois');
+  });
 });

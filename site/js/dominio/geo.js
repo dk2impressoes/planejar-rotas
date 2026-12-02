@@ -11,6 +11,45 @@ export function distanciaM(a, b) {
   return 2 * R * Math.asin(Math.min(1, Math.sqrt(s)));
 }
 
+const CELULA = 0.01; // graus: cerca de 1 km
+const celula = (c) => [Math.floor(c[0] / CELULA), Math.floor(c[1] / CELULA)];
+
+// Pontos do caminho a cada ~500 m, para comparar traçados com quantidade diferente de pontos.
+function pontosRegulares(legs) {
+  const c = legs.flatMap((l) => (l.amostras || []).map((a) => a.c));
+  const out = c.slice(0, 1);
+  for (let i = 1; i < c.length; i++) {
+    const n = Math.max(1, Math.ceil(distanciaM(c[i - 1], c[i]) / 500));
+    for (let k = 1; k <= n; k++) out.push([0, 1].map((e) => c[i - 1][e] + ((c[i][e] - c[i - 1][e]) * k) / n));
+  }
+  return out;
+}
+
+/** Dois caminhos (listas de trechos) são o mesmo se pelo menos 95% de cada um passa a ~1 km do outro. */
+export function mesmoCaminho(a, b) {
+  const pa = pontosRegulares(a), pb = pontosRegulares(b);
+  if (!pa.length || !pb.length) return false;
+  const perto = (pontos, outros) => {
+    const ocupadas = new Set();
+    for (const c of outros) {
+      const [x, y] = celula(c);
+      for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) ocupadas.add(`${x + i},${y + j}`);
+    }
+    return pontos.filter((c) => ocupadas.has(celula(c).join())).length / pontos.length;
+  };
+  return perto(pa, pb) >= 0.95 && perto(pb, pa) >= 0.95;
+}
+
+/**
+ * Opções de caminho com o caminho em uso marcado. Se ele não está entre as opções, entra como a primeira
+ * (a escolha da pessoa nunca é trocada). No máximo 3 opções.
+ */
+export function comCaminhoEmUso(opcoes, emUso) {
+  const i = opcoes.findIndex((o) => mesmoCaminho(o, emUso));
+  if (i >= 0) return { opcoes: opcoes.map((o, k) => (k === i ? emUso : o)), escolhida: i };
+  return { opcoes: [emUso, ...opcoes].slice(0, 3), escolhida: 0 };
+}
+
 // Rumo de a para b, em graus (0 = norte, 90 = leste).
 export function rumo(a, b) {
   const y = Math.sin(rad(b[0] - a[0])) * Math.cos(rad(b[1]));

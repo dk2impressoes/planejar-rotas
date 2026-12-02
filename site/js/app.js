@@ -12,7 +12,7 @@ import { atualizarBases, carregarBases } from './servicos/bases.js';
 import { calcularRota, alternativasDoTrecho } from './servicos/roteador.js';
 import { configurarLimites, online } from './servicos/http.js';
 import { novaViagem, validarTela, registrarAlteracao, chaveRota, pontosDaRota, novoId, viagemConcluida, MODO, ehSimples, telasDoModo, telaPermitida, TELA } from './dominio/viagem.js';
-import { localizarNaRota } from './dominio/geo.js';
+import { localizarNaRota, comCaminhoEmUso } from './dominio/geo.js';
 import { reverso } from './servicos/buscador.js';
 import { calcularViagem, validarPrecos, precoAutomatico } from './dominio/calculo.js';
 import { congelarSeTerminou, basesDaViagem } from './dominio/congelamento.js';
@@ -68,7 +68,8 @@ function alterar(fn, { render: rerender = false, depois, foco, manterPreparo = f
 }
 
 // ---------- Rotas ----------
-async function calcularRotas({ forcar = false } = {}) {
+// completar: procura outros caminhos para uma rota já salva com um só, sem trocar o caminho em uso.
+async function calcularRotas({ forcar = false, completar = false } = {}) {
   const v = estado.viagem;
   estado.controleRota?.abort();
   const controle = new AbortController();
@@ -82,7 +83,8 @@ async function calcularRotas({ forcar = false } = {}) {
     if (pontos.some((p) => !p)) { mensagens.push(`${s}: faltam origem, destino ou locais das paradas.`); continue; }
     const chave = chaveRota(v, s);
     // Cache: sem alteração, sem nova consulta (Seção 9.3) — a não ser que a pessoa peça "Recalcular".
-    if (!forcar && v.rotas[s]?.chave === chave && v.rotas[s].situacao !== SITUACAO.DESATUALIZADO) continue;
+    const salva = !forcar && v.rotas[s]?.chave === chave && v.rotas[s].situacao !== SITUACAO.DESATUALIZADO ? v.rotas[s] : null;
+    if (salva && !(completar && faltaProcurarOpcoes(salva))) continue;
     let resp;
     calculou = true;
     try {
@@ -99,20 +101,29 @@ async function calcularRotas({ forcar = false } = {}) {
       if (v.rotas[s] && v.rotas[s].chave !== chave) {
         v.historicoRotas = [...(v.historicoRotas || []), { sentido: s, chave: v.rotas[s].chave, servico: v.rotas[s].servico, calculado_em: v.rotas[s].calculado_em }].slice(-5);
       }
-      const alternativas = (resp.dados.alternativas || []).length > 1 ? resp.dados.alternativas.map((legs) => ({ legs })) : [];
-      v.rotas[s] = { chave, servico: resp.fonte, calculado_em: resp.obtido_em, revisao_entrada: v.revisao, situacao: SITUACAO.ESTIMADO, legs: resp.dados.legs, alternativas, escolhida: 0 };
+      if (salva) {
+        salva.legs = salva.legs.map((l) => ({ servico: salva.servico, ...l })); // rotas antigas não diziam o serviço em cada trecho
+        const { opcoes, escolhida } = pontos.length === 2 ? comCaminhoEmUso(resp.dados.alternativas, salva.legs) : { opcoes: [], escolhida: 0 };
+        Object.assign(salva, { alternativas: opcoes.length > 1 ? opcoes.map((legs) => ({ legs })) : [], escolhida });
+      } else {
+        const alternativas = (resp.dados.alternativas || []).length > 1 ? resp.dados.alternativas.map((legs) => ({ legs })) : [];
+        v.rotas[s] = { chave, servico: resp.fonte, calculado_em: resp.obtido_em, revisao_entrada: v.revisao, situacao: SITUACAO.ESTIMADO, legs: resp.dados.legs, alternativas, escolhida: 0 };
+      }
       // Com paradas, o serviço devolve um caminho só: busca as opções de cada trecho para a pessoa escolher.
       if (pontos.length > 2) {
         const trechos = [];
         for (let i = 0; i < pontos.length - 1; i++) {
           let opcoes = [];
           try { opcoes = await alternativasDoTrecho(pontos[i], pontos[i + 1], { sinal: controle.signal }); } catch { break; }
-          trechos.push(opcoes.length > 1 ? { alternativas: opcoes, escolhida: 0 } : null);
+          const emUso = v.rotas[s].legs[i];
+          const lista = emUso ? comCaminhoEmUso(opcoes.map((l) => [l]), [emUso]) : { opcoes: [], escolhida: 0 };
+          trechos.push(lista.opcoes.length > 1 ? { alternativas: lista.opcoes.map(([l]) => l), escolhida: lista.escolhida } : null);
         }
         if (estado.viagem !== v || chaveRota(v, s) !== chave || controle.signal.aborted) continue;
         if (trechos.some(Boolean)) v.rotas[s].trechos = trechos;
       }
-    } else {
+      v.rotas[s].opcoesProcuradas = resp.dados.completa; // só depois de tudo: busca cancelada ou incompleta é refeita
+    } else if (!salva) { // só procurava outras opções: a rota salva continua valendo
       if (v.rotas[s]?.chave === chave) v.rotas[s].situacao = SITUACAO.DESATUALIZADO;
       mensagens.push(`${s === 'ida' ? 'Ida' : 'Volta'}: ${resp.mensagem}`);
     }
@@ -133,6 +144,18 @@ async function calcularRotas({ forcar = false } = {}) {
   if (estado.vista === 'assistente') render();
   return v;
 }
+
+// Troca o caminho em uso sem tirar a pessoa do lugar: redesenhar a tela levava a página para o topo,
+// e no celular parecia que a escolha não tinha funcionado.
+function usarCaminho(indice, fn) {
+  const altura = scrollY;
+  alterar(fn, { render: true });
+  renderizando.then(() => scrollTo(0, altura));
+  anunciar(`Opção ${indice + 1} em uso.`);
+}
+
+// Rota salva com um caminho só, de antes da busca completa ou vinda de um arquivo de cópia (que não leva as opções).
+const faltaProcurarOpcoes = (r) => !r.opcoesProcuradas && !(r.alternativas?.length > 1) && !(r.trechos || []).some(Boolean);
 
 // ---------- Abastecimento: cidades recomendadas e registro na estrada ----------
 const buscandoCidade = new Set();
@@ -681,12 +704,13 @@ function vistaAssistente() {
     registrarAbastecimento, editarAbastecimento, desfazerAbastecimento,
     atualizarDados, atualizacao: estado.atualizacao,
     ondeEstouNaRota: () => ondeEstouNaRota(ctx.resultado),
-    escolherAlternativa: (s, i) => alterar((vv) => {
+    escolherAlternativa: (s, i) => usarCaminho(i, (vv) => {
       const r = vv.rotas[s];
       if (!r?.alternativas?.[i]) return;
       r.legs = r.alternativas[i].legs;
+      r.servico = r.legs[0]?.servico || r.servico;
       r.escolhida = i;
-    }, { render: true }),
+    }),
     pessoasSalvas: estado.pessoasSalvas,
     novaTela: estado.novaTela, listaAberta: estado.listaAberta, subtela: estado.subtela,
     abrirSub: (id) => { estado.subtela = id; render({ trocaDeTela: !id, foco: id ? 't-sub' : null }); },
@@ -728,12 +752,12 @@ function vistaAssistente() {
       await meta('pessoasSalvas', estado.pessoasSalvas);
       render();
     },
-    escolherAlternativaTrecho: (s, trecho, k) => alterar((vv) => {
+    escolherAlternativaTrecho: (s, trecho, k) => usarCaminho(k, (vv) => {
       const t = vv.rotas[s]?.trechos?.[trecho];
       if (!t?.alternativas?.[k] || !vv.rotas[s].legs[trecho]) return;
       vv.rotas[s].legs[trecho] = t.alternativas[k];
       t.escolhida = k;
-    }, { render: true }),
+    }),
     compartilhar: () => abrirCompartilhamento(v),
     exportar: () => baixarExportacao([v]), preparar: () => { estado.vista = 'preparacao'; render(); iniciarPreparacao(); },
   };
@@ -743,10 +767,11 @@ function vistaAssistente() {
   }
   // Passo "Para onde": busca os caminhos sozinho para a pessoa escolher (uma vez por combinação de lugares).
   if (n === 2 && online() && v.origem && v.destino && !estado.estadoRota.calculando) {
-    const chaves = ['ida', 'volta'].map((s) => chaveRota(v, s)).join('|');
-    if (['ida', 'volta'].some((s) => v.rotas[s]?.chave !== chaveRota(v, s)) && estado.ultimaBuscaCaminhos !== chaves) {
+    const chaves = [v.id, ...['ida', 'volta'].map((s) => chaveRota(v, s))].join('|');
+    const falta = (s) => v.rotas[s]?.chave !== chaveRota(v, s) || (!viagemConcluida(v) && faltaProcurarOpcoes(v.rotas[s]));
+    if (['ida', 'volta'].some(falta) && estado.ultimaBuscaCaminhos !== chaves) {
       estado.ultimaBuscaCaminhos = chaves;
-      setTimeout(() => calcularRotas(), 0);
+      setTimeout(() => calcularRotas({ completar: !viagemConcluida(v) }), 0);
     }
   }
   const conteudo = TELAS[n - 1](ctx);

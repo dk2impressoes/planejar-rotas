@@ -20,6 +20,7 @@ export const NOVIDADES = [
       '🎨 Cores do app: escolha entre as cores atuais do site e as cores novas, em Configurações e ajuda.',
       '💻 Programa do Windows refeito: agora é um programa só, que instala, atualiza e abre o app sem usar comandos escondidos do Windows. O arquivo .zip com scripts saiu do site. Quem preferir pode instalar direto pelo Edge ou pelo Chrome, sem baixar nada.',
       '🔀 Mais de um caminho: quando o serviço de mapas principal não responde (acontece mais no celular), o serviço reserva agora também oferece caminhos alternativos para escolher.',
+      '🛣️ Mais caminhos para escolher: quando o serviço principal mostra um caminho só, o app consulta também o reserva. Viagens já salvas com um caminho só procuram outros ao abrir o passo "Para onde", sem trocar o que está em uso.',
       '📐 Telas ajustadas para celular pequeno, tablet e computador: listas alinhadas, botões que não quebram no meio da palavra e menos títulos repetidos.',
       '🎂 Idade na hora: ao digitar a data de nascimento de uma pessoa, a idade que ela terá no dia da viagem aparece logo ao lado da data.',
       '📶 Abre mesmo com sinal fraco: o app usa o que já está salvo no aparelho e busca os dados novos enquanto você usa.',

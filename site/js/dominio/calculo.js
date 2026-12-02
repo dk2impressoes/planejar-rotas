@@ -133,6 +133,7 @@ function resumoOpcao(v, bases, sentido, legs, indice, escolhida) {
   const p = identificarPedagios({ amostras, base: bases?.pedagios, parametros: bases?.regras?.pedagios_identificacao, veiculo: v.veiculo, ajustes: v.ajustesPedagio });
   return {
     indice, escolhida,
+    servicos: [...new Set(legs.map((l) => l.servico).filter(Boolean))],
     km: legs.reduce((s, l) => s + l.km, 0), duracao_s: legs.reduce((s, l) => s + l.duracao_s, 0),
     pedagios: { confirmados: p.totalConfirmado, possiveis: p.possiveis.length, somaPossiveis: p.totalPossivel, desconhecidos: p.desconhecidas.length },
   };

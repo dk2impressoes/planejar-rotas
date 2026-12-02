@@ -1,8 +1,8 @@
 {
   "versao_app": "13.8.0",
   "versao_conjunto": "2026.12.02-b84d69304b55",
-  "cache_app": "app-v13.8.0-8610b677a3d8",
-  "gerado_em": "2026-12-02T18:14:37Z",
+  "cache_app": "app-v13.8.0-ebd0d0ead6ec",
+  "gerado_em": "2026-12-02T18:49:09Z",
   "arquivos": [
     {
       "caminho": "dados/anp.json",
@@ -157,8 +157,8 @@
     {
       "caminho": "js/app.js",
       "tipo": "app",
-      "tamanho": 85938,
-      "sha256": "4e3fa2daf8543f038ccd25a4f2ab0b3a44395b7b5cd5fda335aad7bb25f63d72"
+      "tamanho": 87770,
+      "sha256": "a0cc474d73fbfcbb61c182e104297fb422abf3562aad9fd2254347612f35b421"
     },
     {
       "caminho": "js/armazenamento/db.js",
@@ -181,8 +181,8 @@
     {
       "caminho": "js/dominio/calculo.js",
       "tipo": "app",
-      "tamanho": 19901,
-      "sha256": "ab5b2ddf6e722c980d93c18f4465bb8bb9c2ab9eefc2aeaa011962be7cccae94"
+      "tamanho": 19973,
+      "sha256": "ba96043c481dba44b3be98b5a4b176189a5b0e76e49769cdf92c45632b9acb6b"
     },
     {
       "caminho": "js/dominio/combustivel.js",
@@ -217,8 +217,8 @@
     {
       "caminho": "js/dominio/geo.js",
       "tipo": "app",
-      "tamanho": 4971,
-      "sha256": "3eaca8c0886e1c15290b19397596b33f5a67c6fd25f3ed63ec940e7e23acf5dc"
+      "tamanho": 6663,
+      "sha256": "47012771a4b9d931dedda90758262f216190b9737559251f2b0d5ec13307b062"
     },
     {
       "caminho": "js/dominio/pedagios.js",
@@ -289,8 +289,8 @@
     {
       "caminho": "js/interface/novidades.js",
       "tipo": "app",
-      "tamanho": 7888,
-      "sha256": "716cbea51487df44064671c8cd8d84a6d33e8173aff5177bda4c0112f86fbafc"
+      "tamanho": 8134,
+      "sha256": "6a0a6f913c885cc744c6c0e001a4b41ffeed3dec79dbd5c489367c0baea93298"
     },
     {
       "caminho": "js/interface/painel.js",
@@ -301,8 +301,8 @@
     {
       "caminho": "js/interface/revisao.js",
       "tipo": "app",
-      "tamanho": 57415,
-      "sha256": "5fe02b76bff5d386f3b65e73a974b994b86ee1bccc297b268acb4f40fd4b6217"
+      "tamanho": 57799,
+      "sha256": "10f2f6e4c172557ba03eb064bd85170fa66d03f9d95b983f553407c0c402832a"
     },
     {
       "caminho": "js/interface/sugestoes.js",
@@ -349,14 +349,14 @@
     {
       "caminho": "js/servicos/http.js",
       "tipo": "app",
-      "tamanho": 3995,
-      "sha256": "2767162f2c6b6e9bf5af9ab2c7f60a4bea87d7c60cc54d30597f8a594e00b469"
+      "tamanho": 4031,
+      "sha256": "6fead026fe2f1577de48ee119495e2cbec7d559eedcac17551a711969d09704c"
     },
     {
       "caminho": "js/servicos/roteador.js",
       "tipo": "app",
-      "tamanho": 6553,
-      "sha256": "deefe35749087afcfd14140b7b3fbe70e4cff53545e6d8d51b479195fa22fa8f"
+      "tamanho": 7759,
+      "sha256": "194e42d7431c90f8f46919160fdb58e3b4f80283783176320819fe7d0204c0dd"
     },
     {
       "caminho": "manifest.webmanifest",

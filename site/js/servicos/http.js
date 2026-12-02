@@ -60,11 +60,11 @@ async function umaTentativa(url, opcoes, sinal) {
 }
 
 /** Consulta JSON a um serviço externo, respeitando o intervalo mínimo e o disjuntor. */
-export function consultarJSON(servico, url, { opcoes = {}, sinal } = {}) {
+export function consultarJSON(servico, url, { opcoes = {}, sinal, tentativas = 2 } = {}) {
   const e = estado(servico);
   const tarefa = e.fila.then(async () => {
     if (disjuntorAberto(servico)) throw new ErroServico('disjuntor', `${servico} pausado após falhas seguidas.`);
-    for (let tentativa = 0; tentativa < 2; tentativa++) {
+    for (let tentativa = 0; tentativa < tentativas; tentativa++) {
       conferirCancelamento(sinal); // cancelada enquanto esperava na fila: nem chega a consultar
       const espera = e.ultima + LIMITES.intervaloMs - Date.now();
       if (espera > 0) await dormir(espera, sinal);
@@ -76,7 +76,7 @@ export function consultarJSON(servico, url, { opcoes = {}, sinal } = {}) {
       } catch (err) {
         if (err.codigo === 'cancelado') throw err;
         registrarResultado(servico, false);
-        if (tentativa === 0 && !disjuntorAberto(servico) && !String(err.codigo).startsWith('http_4')) {
+        if (tentativa + 1 < tentativas && !disjuntorAberto(servico) && !String(err.codigo).startsWith('http_4')) {
           await dormir(LIMITES.novaTentativaMs, sinal);
           continue;
         }

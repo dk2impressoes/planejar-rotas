@@ -78,13 +78,16 @@ const cidadeDe = (l) => (l ? (l.cidade || l.nome) : '—');
 function opcoesDeCaminho(ctx, s, alts, escolher = (i) => ctx.escolherAlternativa(s, i), titulo = 'Escolha o caminho:') {
   const minDur = Math.min(...alts.map((a) => a.duracao_s));
   const minKm = Math.min(...alts.map((a) => a.km));
+  // Cada serviço estima o tempo do seu jeito: com serviços diferentes, "mais rápido" não seria uma comparação justa.
+  const mistura = new Set(alts.flatMap((a) => a.servicos || [])).size > 1;
   const custo = (a) => a.pedagios.confirmados + a.pedagios.somaPossiveis;
   const minPed = Math.min(...alts.map(custo));
   return el('div', { class: 'opcoes-rota' },
     el('p', { class: 'rotulo-campo' }, titulo),
+    mistura ? el('p', { class: 'ajuda' }, 'Estas opções vêm de serviços de mapas diferentes. Cada um estima o tempo do seu jeito: compare os tempos com folga.') : null,
     ...alts.map((a) => {
       const etiquetas = [
-        a.duracao_s === minDur ? '⚡ mais rápido' : null,
+        !mistura && a.duracao_s === minDur ? '⚡ mais rápido' : null,
         a.km === minKm ? '📏 mais curto' : null,
         alts.length > 1 && custo(a) === minPed ? '💰 menos pedágio' : null,
       ].filter(Boolean);

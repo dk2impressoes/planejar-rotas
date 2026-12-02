@@ -2,7 +2,7 @@
 // Adaptador Roteador (Seção 9.1/9.2): OSRM (FOSSGIS); se falhar, Valhalla (FOSSGIS); se falhar,
 // o servidor público do projeto OSRM (com limite de uso: só é chamado quando os dois primeiros falham). Sem chave.
 import { consultarJSON, disjuntorAberto, ErroServico } from './http.js';
-import { distanciaM } from '../dominio/geo.js';
+import { distanciaM, mesmoCaminho } from '../dominio/geo.js';
 
 export const SERVICOS_ROTA = {
   osrm: { nome: 'OSRM (FOSSGIS)', url: 'https://routing.openstreetmap.de/routed-car/route/v1/driving/' },
@@ -73,12 +73,12 @@ function decodificarPolyline6(str) {
   return out;
 }
 
-async function valhalla(pontos, sinal) {
+async function valhalla(pontos, sinal, tentativas) {
   const corpo = { locations: pontos.map((p) => ({ lat: p.lat, lon: p.lon, type: 'break' })), costing: 'auto', units: 'kilometers', directions_options: { language: 'pt-BR' } };
   // Caminhos alternativos: o Valhalla só oferece sem paradas no meio (dois pontos), como o OSRM.
   if (pontos.length === 2) corpo.alternates = 2;
   const url = `${SERVICOS_ROTA.valhalla.url}?json=${encodeURIComponent(JSON.stringify(corpo))}`;
-  const j = await consultarJSON('valhalla', url, { sinal });
+  const j = await consultarJSON('valhalla', url, { sinal, tentativas });
   if (!j.trip?.legs?.length) throw new ErroServico('sem_rota', 'Valhalla não encontrou rota.');
   const viagens = [j.trip, ...(j.alternates || []).map((a) => a?.trip).filter((t) => t?.legs?.length)];
   return viagens.slice(0, 3).map((trip) => trip.legs.map((leg) => {
@@ -94,6 +94,26 @@ async function valhalla(pontos, sinal) {
   }));
 }
 
+const comServico = (opcoes, id) => opcoes.map((legs) => legs.map((l) => ({ ...l, servico: SERVICOS_ROTA[id].nome })));
+
+/**
+ * O OSRM muitas vezes responde com um caminho só mesmo quando há outros. Nesse caso, o Valhalla completa a lista
+ * com os caminhos diferentes. Uma tentativa só: se ele falhar ou demorar, fica o caminho já encontrado
+ * (completa: false, para o app procurar de novo em outra hora).
+ */
+async function completarOpcoes(opcoes, id, pontos, sinal) {
+  if (opcoes.length > 1 || pontos.length !== 2 || id === 'valhalla') return { opcoes, completa: true };
+  if (disjuntorAberto('valhalla')) return { opcoes, completa: false };
+  try {
+    const todas = [...opcoes];
+    for (const o of comServico(await valhalla(pontos, sinal, 1), 'valhalla')) if (!todas.some((t) => mesmoCaminho(t, o))) todas.push(o);
+    return { opcoes: todas.slice(0, 3), completa: true };
+  } catch (e) {
+    if (e.codigo === 'cancelado') throw e;
+    return { opcoes, completa: false };
+  }
+}
+
 /**
  * Caminhos possíveis de um trecho só (entre dois pontos), para a pessoa escolher quando a viagem tem paradas.
  * Devolve uma lista de trechos ({ km, duracao_s, amostras }); com menos de 2 opções, devolve [].
@@ -103,7 +123,8 @@ export async function alternativasDoTrecho(a, b, { sinal } = {}) {
   for (const id of ['osrm', 'valhalla', 'osrm_publico']) {
     if (disjuntorAberto(id)) continue;
     try {
-      const opcoes = (await (id === 'valhalla' ? valhalla([a, b], sinal) : osrm([a, b], sinal, id))).map((legs) => legs[0]).filter(Boolean);
+      const achadas = comServico(await (id === 'valhalla' ? valhalla([a, b], sinal) : osrm([a, b], sinal, id)), id);
+      const opcoes = (await completarOpcoes(achadas, id, [a, b], sinal)).opcoes.map((legs) => legs[0]).filter(Boolean);
       return opcoes.length > 1 ? opcoes : [];
     } catch (e) {
       if (e.codigo === 'cancelado') throw e;
@@ -122,9 +143,9 @@ export async function calcularRota(pontos, { sinal } = {}) {
   for (const [id, fn] of servicos) {
     if (disjuntorAberto(id)) { tentativas.push(`${SERVICOS_ROTA[id].nome}: pausado`); continue; }
     try {
-      const opcoes = await fn(pontos, sinal);
+      const { opcoes, completa } = await completarOpcoes(comServico(await fn(pontos, sinal), id), id, pontos, sinal);
       const agora = new Date().toISOString();
-      return { status: 'ok', dados: { legs: opcoes[0], alternativas: opcoes }, fonte: SERVICOS_ROTA[id].nome, obtido_em: agora, valido_ate: null, desatualizado: false, confianca: 'estimado', codigo_erro: null };
+      return { status: 'ok', dados: { legs: opcoes[0], alternativas: opcoes, completa }, fonte: SERVICOS_ROTA[id].nome, obtido_em: agora, valido_ate: null, desatualizado: false, confianca: 'estimado', codigo_erro: null };
     } catch (e) {
       if (e.codigo === 'cancelado') throw e;
       tentativas.push(`${SERVICOS_ROTA[id].nome}: ${e.message}`);
