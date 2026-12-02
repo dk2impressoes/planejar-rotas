@@ -54,7 +54,9 @@ Testes: 89 testes de unidade (navegador) e 44 testes dos coletores em Python.
 powershell -ExecutionPolicy Bypass -File scripts\gerar_instaladores.ps1
 ```
 
-Gera em `dist/`: `Instalar-PlanejarRotas.exe` (instalador único, compilado de `instalador-exe/Instalador.cs` com o `csc.exe` do Windows; registra em "Aplicativos instalados" só do usuário; teste com `/destino:<pasta> /semAtalhos /semAbrir /silencioso`), `PlanejarRotas-Windows.zip` (Instalar.cmd, servidor local na porta 47800, atalhos, atualização pelo `endereco_site`), `PlanejarRotas-Repositorio.zip` (projeto para o GitHub) e `Como-manter-online.pdf` (guia para leigos, feito de `docs/como-manter-online.html`).
+Gera em `dist/` o programa do Windows (`instalador-exe/PlanejarRotas.cs`, compilado por `scripts/gerar_exe.ps1` com o `csc.exe` que já vem no Windows), o guia em PDF e `PlanejarRotas-Repositorio.zip`. O programa é um arquivo só e não usa PowerShell, scripts nem janelas escondidas: aberto do Downloads, instala em `%LOCALAPPDATA%\PlanejarRotas` (sem administrador) e cria os atalhos e o item em "Aplicativos instalados"; aberto pelo atalho, baixa só os arquivos novos do site (conferindo o SHA-256 do manifesto), liga o servidor local `http://localhost:47800` (só no próprio computador, desliga sozinho após 30 minutos sem uso) e abre o app numa janela do Edge ou do Chrome; `/desinstalar` remove tudo, menos as viagens, que ficam no navegador. O GitHub também gera o `.exe` sozinho num Windows (workflow "Gerar programa do Windows") quando o código do programa muda.
+
+**Assinatura digital (pendente):** sem assinatura, o Windows pode mostrar "Fornecedor desconhecido" e o antivírus pode desconfiar. Quando houver um certificado de assinatura de código (ex.: Azure Artifact Signing ou Certum), a assinatura entra no workflow, no passo marcado "Assinatura digital".
 
 ## Atualização automática dos dados (Seção 11)
 

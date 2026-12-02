@@ -1,0 +1,40 @@
+# © 2026 Grupo DK² — Planejar Rotas com Checklist. Forjada para programar o futuro.
+# Gera o programa do Windows (site/baixar/planejar-rotas-windows.exe) num Windows do GitHub e publica o site.
+# Roda quando o código do programa muda, ou pelo botão "Run workflow".
+name: Gerar programa do Windows
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['instalador-exe/**', 'scripts/gerar_exe.ps1', '.github/workflows/instalador-windows.yml']
+permissions:
+  contents: write
+  actions: write
+concurrency:
+  group: instalador-windows
+  cancel-in-progress: true
+jobs:
+  gerar:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compilar o programa
+        shell: powershell
+        run: powershell -NoProfile -ExecutionPolicy Bypass -File scripts\gerar_exe.ps1
+      # Assinatura digital: entra aqui quando houver certificado (ver LEIA-ME, "Programa do Windows").
+      - name: Gravar no site
+        shell: bash
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add site/baixar/planejar-rotas-windows.exe
+          if git diff --cached --quiet; then echo "Sem mudança no programa."; exit 0; fi
+          git commit -m "Programa do Windows gerado de novo (${GITHUB_SHA::7})"
+          for i in 1 2 3; do git pull --rebase -q && git push -q && break; sleep 5; done
+          echo "publicar=sim" >> "$GITHUB_ENV"
+      - name: Publicar o site
+        if: env.publicar == 'sim'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run publicar.yml --ref main
