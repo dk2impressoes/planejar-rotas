@@ -8,7 +8,7 @@ import { vistaComparacao } from './interface/comparacao.js';
 import { abrir, obter, gravar, listar, remover, meta, migrar, transacao, copiaDeSeguranca, apagarTudo } from './armazenamento/db.js';
 import { exportar, conferirImportacao, AVISO_EXPORTACAO } from './armazenamento/exportacao.js';
 import { atualizarBases, carregarBases } from './servicos/bases.js';
-import { calcularRota } from './servicos/roteador.js';
+import { calcularRota, alternativasDoTrecho } from './servicos/roteador.js';
 import { configurarLimites, online } from './servicos/http.js';
 import { novaViagem, validarTela, registrarAlteracao, chaveRota, pontosDaRota, novoId, viagemConcluida, MODO, ehSimples, telasDoModo, telaPermitida } from './dominio/viagem.js';
 import { localizarNaRota } from './dominio/geo.js';
@@ -24,13 +24,14 @@ import { preparar, FUNCIONA_OFFLINE, NAO_FUNCIONA_OFFLINE, VERSAO_APP } from './
 
 import { VERSAO_TERMOS, DATA_TERMOS, TERMOS, PRIVACIDADE, textoJuridico } from './interface/termos.js';
 import { NOVIDADES, novidadesDesde } from './interface/novidades.js';
+import { salvarPessoa, esquecerPessoa, viajanteDeSalva } from './dominio/pessoas.js';
 export { VERSAO_TERMOS };
 const TITULOS = ['Quando você vai viajar?', 'De onde sai e para onde vai?', 'Sobre o veículo', 'Vai parar no caminho?', 'Quem vai viajar?', 'Resumo da viagem'];
 const TELAS = [tela1, tela2, telaCarro, telaParadas, tela5, tela6]; // ordem = TELA em dominio/viagem.js
 
 const estado = {
   vista: 'carregando', viagem: null, bases: null, basesConferidas: false, tentou: {},
-  parteTela5: 'pessoas', estadoRota: {}, controleRota: null, inventario: null, estadoPreparo: null, importacao: null, mensagem: '',
+  parteTela5: 'pessoas', pessoasSalvas: [], editandoDoResumo: null, estadoRota: {}, controleRota: null, inventario: null, estadoPreparo: null, importacao: null, mensagem: '',
 };
 const principal = () => document.getElementById('principal');
 
@@ -91,6 +92,17 @@ async function calcularRotas({ forcar = false } = {}) {
       }
       const alternativas = (resp.dados.alternativas || []).length > 1 ? resp.dados.alternativas.map((legs) => ({ legs })) : [];
       v.rotas[s] = { chave, servico: resp.fonte, calculado_em: resp.obtido_em, revisao_entrada: v.revisao, situacao: SITUACAO.ESTIMADO, legs: resp.dados.legs, alternativas, escolhida: 0 };
+      // Com paradas, o serviço devolve um caminho só: busca as opções de cada trecho para a pessoa escolher.
+      if (pontos.length > 2) {
+        const trechos = [];
+        for (let i = 0; i < pontos.length - 1; i++) {
+          let opcoes = [];
+          try { opcoes = await alternativasDoTrecho(pontos[i], pontos[i + 1], { sinal: controle.signal }); } catch { break; }
+          trechos.push(opcoes.length > 1 ? { alternativas: opcoes, escolhida: 0 } : null);
+        }
+        if (estado.viagem !== v || chaveRota(v, s) !== chave || controle.signal.aborted) continue;
+        if (trechos.some(Boolean)) v.rotas[s].trechos = trechos;
+      }
     } else {
       if (v.rotas[s]?.chave === chave) v.rotas[s].situacao = SITUACAO.DESATUALIZADO;
       mensagens.push(`${s === 'ida' ? 'Ida' : 'Volta'}: ${resp.mensagem}`);
@@ -485,7 +497,9 @@ function vistaAssistente() {
       render({ foco: parte === 'listas' ? 't-listas' : 'titulo-vista' });
     },
     estadoRota: estado.estadoRota, calcularRotas, cancelarRotas: () => estado.controleRota?.abort(),
-    irPara: (t) => abrirAssistente(t), render: (opcoes) => render(opcoes),
+    // Saindo do resumo para editar: ao concluir a edição, volta direto ao resumo.
+    irPara: (t) => { if (n === 6 && t < 6) estado.editandoDoResumo = v.id; abrirAssistente(t); },
+    render: (opcoes) => render(opcoes),
     lugaresUsados, salvarAgora: async () => { await salvar(); anunciar('Viagem salva no aparelho.'); },
     precoAutomatico: (lugar) => precoAutomatico(bases, v.veiculo.combustivel, lugar),
     registrarAbastecimento, editarAbastecimento, desfazerAbastecimento,
@@ -496,6 +510,46 @@ function vistaAssistente() {
       if (!r?.alternativas?.[i]) return;
       r.legs = r.alternativas[i].legs;
       r.escolhida = i;
+    }, { render: true }),
+    pessoasSalvas: estado.pessoasSalvas,
+    // Pessoas salvas: "lembrar" copia a pessoa para a lista; editar uma pessoa lembrada atualiza a lista.
+    lembrarPessoa: async (viajanteId, sim) => {
+      const p = v.viajantes.find((x) => x.id === viajanteId);
+      if (!p) return;
+      if (sim) {
+        const r = salvarPessoa(estado.pessoasSalvas, p);
+        estado.pessoasSalvas = r.lista;
+        alterar((vv) => { vv.viajantes.find((x) => x.id === viajanteId).salvaId = r.salvaId; });
+      } else {
+        estado.pessoasSalvas = esquecerPessoa(estado.pessoasSalvas, p.salvaId);
+        alterar((vv) => { delete vv.viajantes.find((x) => x.id === viajanteId).salvaId; });
+      }
+      await meta('pessoasSalvas', estado.pessoasSalvas);
+      render();
+      anunciar(sim ? `${p.nome || 'Pessoa'} salva para as próximas viagens.` : `${p.nome || 'Pessoa'} não será mais lembrada.`);
+    },
+    sincronizarPessoa: (viajanteId) => {
+      const p = estado.viagem.viajantes.find((x) => x.id === viajanteId);
+      if (!p?.salvaId || !estado.pessoasSalvas.some((s) => s.id === p.salvaId)) return;
+      estado.pessoasSalvas = salvarPessoa(estado.pessoasSalvas, p).lista;
+      meta('pessoasSalvas', estado.pessoasSalvas);
+    },
+    adicionarSalva: (salvaId) => {
+      const s = estado.pessoasSalvas.find((x) => x.id === salvaId);
+      if (!s) return;
+      alterar((vv) => { vv.viajantes.push(viajanteDeSalva(s)); }, { render: true });
+      anunciar(`${s.nome} entrou na viagem.`);
+    },
+    esquecerSalva: async (salvaId) => {
+      estado.pessoasSalvas = esquecerPessoa(estado.pessoasSalvas, salvaId);
+      await meta('pessoasSalvas', estado.pessoasSalvas);
+      render();
+    },
+    escolherAlternativaTrecho: (s, trecho, k) => alterar((vv) => {
+      const t = vv.rotas[s]?.trechos?.[trecho];
+      if (!t?.alternativas?.[k] || !vv.rotas[s].legs[trecho]) return;
+      vv.rotas[s].legs[trecho] = t.alternativas[k];
+      t.escolhida = k;
     }, { render: true }),
     compartilhar: () => abrirCompartilhamento(v),
     exportar: () => baixarExportacao([v]), preparar: () => { estado.vista = 'preparacao'; render(); iniciarPreparacao(); },
@@ -508,12 +562,16 @@ function vistaAssistente() {
   const passos = telasDoModo(v);
   const passo = passos.indexOf(n);
   const proxima = passos[passo + 1];
-  const nav = el('div', { class: 'navegacao nao-imprimir' },
-    passo > 0 ? botao('← Voltar', () => abrirAssistente(passos[passo - 1]), { classe: 'secundario' }) : null,
-    n === 5 && estado.parteTela5 === 'listas' ? botao('Ignorar a lista e continuar', () => avancar('ignorada'), { classe: 'secundario' }) : null,
-    n < 6 ? botao(n === 5 ? (estado.parteTela5 === 'listas' ? 'Usar a lista e continuar →' : 'Ver o que levar →') : 'Continuar →',
-      () => avancar('usada')) : null);
-  function avancar(escolha) {
+  const editando = n < 6 && estado.editandoDoResumo === v.id;
+  const nav = editando
+    ? el('div', { class: 'navegacao nao-imprimir' },
+      botao('✔ Concluir edição e voltar ao resumo', () => avancar(v.escolhaLista || 'usada', true), { classe: 'largo' }))
+    : el('div', { class: 'navegacao nao-imprimir' },
+      passo > 0 ? botao('← Voltar', () => abrirAssistente(passos[passo - 1]), { classe: 'secundario' }) : null,
+      n === 5 && estado.parteTela5 === 'listas' ? botao('Ignorar a lista e continuar', () => avancar('ignorada'), { classe: 'secundario' }) : null,
+      n < 6 ? botao(n === 5 ? (estado.parteTela5 === 'listas' ? 'Usar a lista e continuar →' : 'Ver o que levar →') : 'Continuar →',
+        () => avancar('usada')) : null);
+  function avancar(escolha, voltarAoResumo = false) {
     const e = { ...validarTela(v, n), ...validarPrecos(v, n, bases) };
     if (Object.keys(e).length) {
       estado.tentou[n] = true;
@@ -524,7 +582,7 @@ function vistaAssistente() {
       anunciar(`Corrija ${Object.keys(e).length} campo(s) antes de avançar.`);
       return;
     }
-    if (n === 5 && estado.parteTela5 === 'pessoas') {
+    if (n === 5 && estado.parteTela5 === 'pessoas' && !voltarAoResumo) {
       ctx.selecionarParteTela5('listas');
       return;
     }
@@ -532,13 +590,14 @@ function vistaAssistente() {
       v.escolhaLista = escolha;
       registrarAlteracao(v);
     }
-    abrirAssistente(proxima);
+    abrirAssistente(voltarAoResumo ? 6 : proxima);
   }
   // Depois de uma tentativa de avançar, os erros são refeitos quando um campo perde o foco.
   const raiz = el('div', {},
     el('p', { class: 'progresso nao-imprimir' }, `Passo ${passo + 1} de ${passos.length}${ehSimples(v) ? ' · só percurso e pedágio' : ''}`),
     el('progress', { max: passos.length, value: passo + 1, class: 'nao-imprimir', 'aria-label': `Passo ${passo + 1} de ${passos.length}` }),
     ...cabecalho(TITULOS[n - 1]),
+    editando ? el('p', { class: 'destaque-mini nao-imprimir', role: 'status' }, '✏️ Você está editando. Ao terminar, toque em "Concluir edição" para voltar ao resumo.') : null,
     conteudo, nav);
   if (tentou) raiz.addEventListener('change', () => render());
   return raiz;
@@ -714,6 +773,7 @@ async function novaViagemAtual(modo = MODO.COMPLETO) {
 
 function abrirAssistente(tela) {
   tela = telaPermitida(estado.viagem, tela); // no modo simples, telas de paradas e pessoas não existem
+  if (tela === 6) estado.editandoDoResumo = null;
   if (tela === 5) estado.parteTela5 = 'pessoas';
   estado.vista = 'assistente';
   estado.viagem.tela = tela;
@@ -1023,6 +1083,7 @@ async function iniciar() {
     return;
   }
   if (!(await meta('primeiroUso'))) await meta('primeiroUso', new Date().toISOString());
+  estado.pessoasSalvas = (await meta('pessoasSalvas')) || [];
   await iniciarBases();
   const idAtual = await meta('viagemAtual');
   if (idAtual) estado.viagem = (await obter('viagens', idAtual)) || null;

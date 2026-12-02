@@ -3,6 +3,15 @@
 // (offline/preparacao.js): é ela que aparece como primeira tela depois de uma atualização.
 export const NOVIDADES = [
   {
+    versao: '13.3.0',
+    data: '2026-12-01',
+    itens: [
+      '👥 Pessoas salvas: na tela "Quem vai", marque "Salvar esta pessoa para as próximas viagens". Na próxima viagem, é só tocar no nome para incluir, sem digitar de novo.',
+      '🔀 Escolha do caminho: quando houver mais de um caminho, o resumo avisa e mostra as opções com distância, tempo e pedágios. Agora também nas viagens com paradas, trecho por trecho.',
+      '✏️ Editar pelo resumo: ao tocar em "Editar" no resumo, depois de mudar o que precisa é só tocar em "Concluir edição e voltar ao resumo", sem passar por todas as telas de novo.',
+    ],
+  },
+  {
     versao: '13.2.0',
     data: '2026-12-01',
     itens: [

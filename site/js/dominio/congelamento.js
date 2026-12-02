@@ -34,7 +34,7 @@ export function recorteDasBases(bases, v) {
   // Retângulo do caminho (com folga de ~11 km): as praças de fora não são usadas.
   let x0 = 180, x1 = -180, y0 = 90, y1 = -90, temCaminho = false;
   for (const s of ['ida', 'volta']) {
-    const todas = [v.rotas?.[s]?.legs || [], ...(v.rotas?.[s]?.alternativas || []).map((a) => a.legs || [])].flat();
+    const todas = [v.rotas?.[s]?.legs || [], ...(v.rotas?.[s]?.alternativas || []).map((a) => a.legs || []), ...(v.rotas?.[s]?.trechos || []).map((t) => t?.alternativas || [])].flat();
     for (const leg of todas) {
       for (const a of leg.amostras || []) {
         temCaminho = true;

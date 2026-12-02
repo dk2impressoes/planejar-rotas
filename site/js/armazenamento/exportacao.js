@@ -30,6 +30,7 @@ const rota = {
     legs,
     alternativas: { type: 'array', maxItems: 3, items: { type: 'object', properties: { legs } } },
     escolhida: { type: 'integer', minimum: 0, maximum: 2 },
+    trechos: { type: 'array', maxItems: 50, items: { type: ['object', 'null'], properties: { alternativas: legs, escolhida: { type: 'integer', minimum: 0, maximum: 2 } } } },
   },
 };
 const item = { type: 'object', properties: { id: txt(60), texto: txt(300), feito: { type: 'boolean' }, quantidade: txt(10) } };
@@ -48,7 +49,7 @@ export const ESQUEMA_VIAGEM = {
         .concat(['consumo', 'consumoEtanol', 'consumoGasolina', 'tanque', 'saida', 'reserva', 'perda', 'eixos', 'precoUltimo', 'distanciaMaxima', 'margemKm', 'margemRodizioMin'].map((k) => [k, numOuNulo]))
         .concat([['finalPlaca', { type: 'string', pattern: '^\\d?$' }]])),
     },
-    viajantes: { type: 'array', maxItems: 50, items: { type: 'object', properties: { id: txt(60), nome: txt(80), nascimento: txt(10), faixa: txt(30), condutor: { type: 'boolean' } } } },
+    viajantes: { type: 'array', maxItems: 50, items: { type: 'object', properties: { id: txt(60), salvaId: txt(60), nome: txt(80), nascimento: txt(10), faixa: txt(30), condutor: { type: 'boolean' } } } },
     listas: { type: 'array', maxItems: 100, items: { type: 'object', properties: { id: txt(60), escopo: { type: 'string', enum: ['geral', 'individual'] }, viajanteId: { type: ['string', 'null'], maxLength: 60 }, titulo: txt(80), itens: { type: 'array', maxItems: 300, items: item } } } },
     escolhaLista: { type: 'string', enum: ['usada', 'ignorada'] },
     modo: { type: 'string', enum: ['completo', 'simples'] },
@@ -80,7 +81,7 @@ export async function exportar(viagensOriginais) {
   // O recorte das bases congeladas também fica fora (é grande); os totais congelados vão junto.
   const viagens = viagensOriginais.map(({ basesCongeladas, ...v }) => ({
     ...v,
-    rotas: Object.fromEntries(Object.entries(v.rotas || {}).map(([s, r]) => [s, r ? { ...r, alternativas: [], escolhida: 0 } : r])),
+    rotas: Object.fromEntries(Object.entries(v.rotas || {}).map(([s, r]) => [s, r ? { ...r, alternativas: [], escolhida: 0, trechos: [] } : r])),
   }));
   const conteudo = JSON.stringify(viagens);
   return JSON.stringify({

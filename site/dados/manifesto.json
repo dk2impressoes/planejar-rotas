@@ -1,8 +1,8 @@
 {
-  "versao_app": "13.2.0",
-  "versao_conjunto": "2026.12.01-f2929fc9ba90",
-  "cache_app": "app-v13.2.0-cb2f65717d04",
-  "gerado_em": "2026-12-01T19:18:56Z",
+  "versao_app": "13.3.0",
+  "versao_conjunto": "2026.12.02-f2929fc9ba90",
+  "cache_app": "app-v13.3.0-a3bf3ae147fe",
+  "gerado_em": "2026-12-02T00:39:35Z",
   "arquivos": [
     {
       "caminho": "dados/anp.json",
@@ -157,8 +157,8 @@
     {
       "caminho": "js/app.js",
       "tipo": "app",
-      "tamanho": 59623,
-      "sha256": "e5f62552aad856577b561496dc751b66a9166617b7358df739800d419f7fd2bd"
+      "tamanho": 63179,
+      "sha256": "de90acc5b78c6a2c5aff80608cb4df1e00f35f5b221c9daac98e503b8bfe11d0"
     },
     {
       "caminho": "js/armazenamento/db.js",
@@ -169,14 +169,14 @@
     {
       "caminho": "js/armazenamento/exportacao.js",
       "tipo": "app",
-      "tamanho": 8703,
-      "sha256": "68fb776a61e459c82811e53e3d55a15310d4c91d161f310023cfbcaea4d228fc"
+      "tamanho": 8909,
+      "sha256": "18788a59d10045ce6a44c23de31a282ee9446a27b413f9ce26ec274e815f97fe"
     },
     {
       "caminho": "js/dominio/calculo.js",
       "tipo": "app",
-      "tamanho": 18197,
-      "sha256": "7ea0611f6d3964a8d3af011e34a004235180e82ac1015e3a91fd8a89bfcf3204"
+      "tamanho": 19180,
+      "sha256": "3b1a0afa4a33e562d4327ad64e5828db1338cdf5feb2afb709e228927096a6a5"
     },
     {
       "caminho": "js/dominio/combustivel.js",
@@ -193,8 +193,8 @@
     {
       "caminho": "js/dominio/congelamento.js",
       "tipo": "app",
-      "tamanho": 3919,
-      "sha256": "17cd75c83078d6696b1f8ff2b8323e33ddb3dbc6e3558cf958ede38bb05aa9e3"
+      "tamanho": 3987,
+      "sha256": "c89166ee02010b3c9e42ad5536759f866eef0f865e6b177b1eac01f7717e09ad"
     },
     {
       "caminho": "js/dominio/descanso.js",
@@ -219,6 +219,12 @@
       "tipo": "app",
       "tamanho": 13260,
       "sha256": "73c5fb6774fd738c5cb5214442441a2c8aae29b95003f57dd34c66d3692e5c19"
+    },
+    {
+      "caminho": "js/dominio/pessoas.js",
+      "tipo": "app",
+      "tamanho": 1829,
+      "sha256": "d5b65444fa69f8ca73df4b886833fd33abbe81455be130d95075e150f59500d2"
     },
     {
       "caminho": "js/dominio/rodizio.js",
@@ -277,20 +283,20 @@
     {
       "caminho": "js/interface/novidades.js",
       "tipo": "app",
-      "tamanho": 2330,
-      "sha256": "f6134fea419ae5e1e4633de2442497fb3a60130e4c1e679c19fd4bb8f21bdb77"
+      "tamanho": 2976,
+      "sha256": "aad5f03c548fe63947d63cbe7b005ee719aadb5ca64780743d5cd6b048751a7e"
     },
     {
       "caminho": "js/interface/revisao.js",
       "tipo": "app",
-      "tamanho": 51887,
-      "sha256": "851588e4af404493f11623449f2f14ed1f5756f6b64e79569529de5e8999975c"
+      "tamanho": 52749,
+      "sha256": "524739cbe4d1b4097535806fbe775a33c8788dfa19e06e7e4323174294fbe004"
     },
     {
       "caminho": "js/interface/telas.js",
       "tipo": "app",
-      "tamanho": 36222,
-      "sha256": "8e1f60350a055dac43977f62f51f4a08658fec0d69d45920b1ab9866d5498ae2"
+      "tamanho": 37938,
+      "sha256": "686c82e6347fea230e3e5204e3468eb2e5bade11dfa1a8b4675aaa734c831db0"
     },
     {
       "caminho": "js/interface/termos.js",
@@ -302,7 +308,7 @@
       "caminho": "js/offline/preparacao.js",
       "tipo": "app",
       "tamanho": 7522,
-      "sha256": "187988cc766d0c6950d6c29bd00ea6b20922b8940f9a3eb07b6ae49687204580"
+      "sha256": "f85900314d3dd331b57a5ff3933d66d22104ef3e79f728df78d50f64fa5470fe"
     },
     {
       "caminho": "js/servicos/bases.js",
@@ -331,8 +337,8 @@
     {
       "caminho": "js/servicos/roteador.js",
       "tipo": "app",
-      "tamanho": 5523,
-      "sha256": "d4d72106f4cf1569d728b6f42ad5488a9d763a81f9a73c74ec99bc1be00a2272"
+      "tamanho": 6210,
+      "sha256": "af8f1f280d30fc8212ba70c21d9ecbc49743e95972b19ba1e6b9f180bb3a1560"
     },
     {
       "caminho": "manifest.webmanifest",

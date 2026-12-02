@@ -6,7 +6,7 @@ import { SITUACAO, COBRANCA } from '../dominio/situacao.js';
 import { pontosDaRota, separadorDaLista, TELA, ehSimples } from '../dominio/viagem.js';
 import { distanciaM, localizarNaRota } from '../dominio/geo.js';
 import { situacaoDasBases } from '../servicos/bases.js';
-import { resumoAlternativas } from '../dominio/calculo.js';
+import { resumoAlternativas, resumoAlternativasTrechos } from '../dominio/calculo.js';
 import { reverso } from '../servicos/buscador.js';
 import { online } from '../servicos/http.js';
 import { congelamentoValido } from '../dominio/congelamento.js';
@@ -74,13 +74,13 @@ function linksNavegacao(pontos) {
 const cidadeDe = (l) => (l ? (l.cidade || l.nome) : '—');
 
 // Opções de caminho como cartões para tocar, com etiquetas que ajudam a decidir.
-function opcoesDeCaminho(ctx, s, alts) {
+function opcoesDeCaminho(ctx, s, alts, escolher = (i) => ctx.escolherAlternativa(s, i), titulo = 'Escolha o caminho:') {
   const minDur = Math.min(...alts.map((a) => a.duracao_s));
   const minKm = Math.min(...alts.map((a) => a.km));
   const custo = (a) => a.pedagios.confirmados + a.pedagios.somaPossiveis;
   const minPed = Math.min(...alts.map(custo));
   return el('div', { class: 'opcoes-rota' },
-    el('p', { class: 'rotulo-campo' }, 'Escolha o caminho:'),
+    el('p', { class: 'rotulo-campo' }, titulo),
     ...alts.map((a) => {
       const etiquetas = [
         a.duracao_s === minDur ? '⚡ mais rápido' : null,
@@ -94,7 +94,7 @@ function opcoesDeCaminho(ctx, s, alts) {
       ];
       return a.escolhida
         ? el('div', { class: 'opcao-rota escolhida', 'aria-current': 'true' }, ...conteudo, el('span', { class: 'opcao-estado' }, '✔ Caminho em uso'))
-        : el('button', { type: 'button', class: 'opcao-rota', onclick: () => ctx.escolherAlternativa(s, a.indice), 'aria-label': `Usar a opção ${a.indice + 1}: ${km(a.km)}, ${formatarDuracao(a.duracao_s)}` },
+        : el('button', { type: 'button', class: 'opcao-rota', onclick: () => escolher(a.indice), 'aria-label': `Usar a opção ${a.indice + 1}: ${km(a.km)}, ${formatarDuracao(a.duracao_s)}` },
           ...conteudo, el('span', { class: 'opcao-estado' }, 'Tocar para usar este'));
     }));
 }
@@ -115,8 +115,15 @@ function blocoRotas(ctx, r) {
     }
     if (x.origem === 'rota') {
       const alts = resumoAlternativas(v, ctx.bases, s);
+      const porTrecho = n > 1 ? resumoAlternativasTrechos(v, ctx.bases, s) : [];
       if (alts.length) filhos.push(opcoesDeCaminho(ctx, s, alts));
-      else if (n > 1) filhos.push(el('p', { class: 'ajuda' }, 'Com paradas no meio, o app mostra um caminho só.'));
+      else if (porTrecho.length) {
+        filhos.push(el('p', { class: 'ajuda' }, 'Alguns trechos têm mais de um caminho. Escolha em cada um (os números são do sentido inteiro):'));
+        for (const t of porTrecho) {
+          filhos.push(opcoesDeCaminho(ctx, s, t.opcoes, (k) => ctx.escolherAlternativaTrecho(s, t.trecho, k),
+            `Trecho ${t.trecho + 1}: ${cidadeDe(t.de)} → ${cidadeDe(t.para)}`));
+        }
+      } else if (n > 1) filhos.push(el('p', { class: 'ajuda' }, 'O serviço de mapas encontrou um caminho só para cada trecho.'));
       else filhos.push(el('p', { class: 'ajuda' }, 'O serviço de mapas encontrou só este caminho para este trecho.'));
       filhos.push(linksNavegacao(pts),
         el('p', { class: 'nota-tecnica' }, `Calculado por ${x.servico} em ${formatarDataHora(x.calculado_em, 'America/Sao_Paulo')}. `, selo(x.situacao, x.situacao), ' Sem trânsito em tempo real.'));
@@ -674,6 +681,8 @@ function resumoSimples(ctx, r) {
   return el('section', { class: 'resumo-cartao', 'aria-labelledby': 't-resumo' },
     el('h2', { id: 't-resumo' }, v.nome || `${v.origem?.cidade || v.origem?.nome || '?'} → ${v.destino?.cidade || v.destino?.nome || '?'}`),
     ctx.estadoRota.calculando ? el('p', { class: 'aviso', role: 'status' }, '⏳ Calculando o caminho… aguarde alguns segundos.') : null,
+    ['ida', 'volta'].some((s) => resumoAlternativas(v, ctx.bases, s).length || resumoAlternativasTrechos(v, ctx.bases, s).length)
+      ? el('p', { class: 'destaque-mini' }, '🔀 Há mais de um caminho possível. Escolha o seu em "Caminho", logo abaixo.') : null,
     simples ? el('p', { class: 'destaque-mini' }, '🛣️ Viagem no modo "Só percurso e pedágio": distância, tempo e pedágios.') : null,
     linhaSentido(r, v, 'ida'),
     linhaSentido(r, v, 'volta'),

@@ -92,6 +92,24 @@ async function valhalla(pontos, sinal) {
 }
 
 /**
+ * Caminhos possíveis de um trecho só (entre dois pontos), para a pessoa escolher quando a viagem tem paradas.
+ * Devolve uma lista de trechos ({ km, duracao_s, amostras }); com menos de 2 opções, devolve [].
+ * Falhas não atrapalham a viagem: o caminho principal já foi calculado.
+ */
+export async function alternativasDoTrecho(a, b, { sinal } = {}) {
+  for (const id of ['osrm', 'osrm_publico']) {
+    if (disjuntorAberto(id)) continue;
+    try {
+      const opcoes = (await osrm([a, b], sinal, id)).map((legs) => legs[0]).filter(Boolean);
+      return opcoes.length > 1 ? opcoes : [];
+    } catch (e) {
+      if (e.codigo === 'cancelado') throw e;
+    }
+  }
+  return [];
+}
+
+/**
  * Calcula a rota de um sentido. Resposta padronizada (Seção 9.1).
  * Tenta OSRM, depois Valhalla, depois o OSRM público; a rota salva e a entrada manual são tratadas no núcleo (calculo.js).
  */

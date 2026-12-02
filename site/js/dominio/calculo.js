@@ -122,16 +122,37 @@ export function validarPrecos(v, tela, bases) {
 export function resumoAlternativas(v, bases, sentido) {
   const rota = v.rotas?.[sentido];
   if (!rota?.alternativas || rota.alternativas.length < 2 || rota.chave !== chaveRota(v, sentido)) return [];
+  return rota.alternativas.map((alt, i) => resumoOpcao(v, bases, sentido, alt.legs, i, (rota.escolhida ?? 0) === i));
+}
+
+// Números de uma opção de caminho (o sentido inteiro): km, tempo e pedágios.
+function resumoOpcao(v, bases, sentido, legs, indice, escolhida) {
   const partida = Date.parse(partidaUTC(v, sentido) || new Date().toISOString());
-  return rota.alternativas.map((alt, i) => {
-    const amostras = alt.legs.flatMap((l) => (l.amostras || []).map((a) => ({ c: a.c, t: partida + a.dt * 1000, via: a.via })));
-    const p = identificarPedagios({ amostras, base: bases?.pedagios, parametros: bases?.regras?.pedagios_identificacao, veiculo: v.veiculo, ajustes: v.ajustesPedagio });
-    return {
-      indice: i, escolhida: (rota.escolhida ?? 0) === i,
-      km: alt.legs.reduce((s, l) => s + l.km, 0), duracao_s: alt.legs.reduce((s, l) => s + l.duracao_s, 0),
-      pedagios: { confirmados: p.totalConfirmado, possiveis: p.possiveis.length, somaPossiveis: p.totalPossivel, desconhecidos: p.desconhecidas.length },
-    };
-  });
+  const amostras = legs.flatMap((l) => (l.amostras || []).map((a) => ({ c: a.c, t: partida + a.dt * 1000, via: a.via })));
+  const p = identificarPedagios({ amostras, base: bases?.pedagios, parametros: bases?.regras?.pedagios_identificacao, veiculo: v.veiculo, ajustes: v.ajustesPedagio });
+  return {
+    indice, escolhida,
+    km: legs.reduce((s, l) => s + l.km, 0), duracao_s: legs.reduce((s, l) => s + l.duracao_s, 0),
+    pedagios: { confirmados: p.totalConfirmado, possiveis: p.possiveis.length, somaPossiveis: p.totalPossivel, desconhecidos: p.desconhecidas.length },
+  };
+}
+
+/**
+ * Viagem com paradas: opções de caminho de cada trecho que tem mais de um caminho.
+ * Cada opção mostra os números do sentido inteiro, trocando só aquele trecho.
+ */
+export function resumoAlternativasTrechos(v, bases, sentido) {
+  const rota = v.rotas?.[sentido];
+  if (!rota?.trechos?.length || rota.chave !== chaveRota(v, sentido)) return [];
+  const pontos = pontosDaRota(v, sentido);
+  return rota.trechos.map((t, i) => {
+    if (!t?.alternativas || t.alternativas.length < 2 || !rota.legs[i]) return null;
+    const opcoes = t.alternativas.map((leg, k) => {
+      const legs = rota.legs.map((l, j) => (j === i ? leg : l));
+      return resumoOpcao(v, bases, sentido, legs, k, (t.escolhida ?? 0) === k);
+    });
+    return { trecho: i, de: pontos[i], para: pontos[i + 1], opcoes };
+  }).filter(Boolean);
 }
 
 export function calcularViagem(v, bases, hojeISO = new Date().toISOString()) {

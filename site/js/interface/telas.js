@@ -4,6 +4,7 @@
 import { el, campo, botao, anunciar, escolha, recolhido, explicar, reais, anexar, escrever } from './dom.js';
 import { derivados, validarVeiculo } from '../dominio/combustivel.js';
 import { novaParada, novoViajante, novoId, modeloListaIndividual, separadorDaLista, chaveItemLista, TELA, ehSimples } from '../dominio/viagem.js';
+import { salvasDisponiveis, ordenar } from '../dominio/pessoas.js';
 import { FAIXAS, documentosDoViajante, idadeNaViagem, podeDirigirNaSaida, AVISO_FIXO } from '../dominio/documentos.js';
 import { EXPLICA } from './explicacoes.js';
 import { diasDaViagem, localParaUTC, dataValida, horaValida } from '../dominio/tempo.js';
@@ -333,12 +334,12 @@ function parteQuemVai(ctx) {
   const { v, erros } = ctx;
   const inicio = v.datas.ida.data, fim = v.datas.volta.data;
   const pessoas = v.viajantes.map((p, i) => {
-    const mudar = (k, render = false) => (x) => ctx.alterar((vv) => { vv.viajantes[i][k] = x; }, { render });
+    const mudar = (k, render = false) => (x) => { ctx.alterar((vv) => { vv.viajantes[i][k] = x; }, { render }); ctx.sincronizarPessoa(p.id); };
     const docs = documentosDoViajante(p, inicio, fim, ctx.bases?.regras?.retencao_infantil);
     const conf = v.documentosConfirmados[p.id] || {};
     if (p.id !== pessoaAberta) {
       return el('li', { class: 'cartao pessoa-compacta' },
-        el('div', {}, el('strong', {}, p.nome || `Pessoa ${i + 1}`), el('span', { class: 'ajuda' }, ` ${resumoPessoa(p, docs, conf)}`),
+        el('div', {}, el('strong', {}, p.nome || `Pessoa ${i + 1}`), p.salvaId ? el('span', { class: 'etiqueta', title: 'Salva para as próximas viagens' }, '💾 salva') : null, el('span', { class: 'ajuda' }, ` ${resumoPessoa(p, docs, conf)}`),
           docs.pendencia ? el('span', { class: 'aviso-mini' }, ' ⚠ falta informação') : null),
         botao('Editar', () => { pessoaAberta = p.id; ctx.render(); }, { classe: 'pequeno secundario', rotuloAcessivel: `Editar ${p.nome || `pessoa ${i + 1}`}` }));
     }
@@ -349,6 +350,9 @@ function parteQuemVai(ctx) {
       p.nascimento ? null : recolhido(`r-faixa-${p.id}`, 'Prefere não informar a data? Escolha a idade aproximada',
         campo({ id: `p.${p.id}.faixa`, explicacao: EXPLICA.faixa, rotulo: 'Idade aproximada', tipo: 'select', lista: FAIXAS, valor: p.faixa, aoMudar: mudar('faixa', true) })),
       podeDirigirNaSaida(p, inicio) ? campo({ id: `p.${p.id}.condutor`, explicacao: EXPLICA.condutor, rotulo: '🚗 Esta pessoa vai dirigir', tipo: 'checkbox', valor: p.condutor, aoMudar: mudar('condutor', true) }) : null,
+      campo({ id: `p.${p.id}.lembrar`, rotulo: '💾 Salvar esta pessoa para as próximas viagens', tipo: 'checkbox', valor: !!p.salvaId,
+        ajuda: 'Nas próximas viagens, é só tocar no nome para incluir. Guarda nome, nascimento e se dirige, só neste aparelho.',
+        aoMudar: (x) => { if (x && !p.nome?.trim()) { anunciar('Escreva o nome antes de salvar a pessoa.'); ctx.render(); return; } ctx.lembrarPessoa(p.id, x); } }),
       docs.pendencia ? el('p', { class: 'aviso' }, `⚠ ${docs.pendencia}`) : null,
       ...docs.erros.map((x) => el('p', { class: 'erro' }, `✖ ${x}`)),
       docs.itens.length ? el('div', { class: 'docs' },
@@ -367,7 +371,20 @@ function parteQuemVai(ctx) {
           if (vv.separacao?.responsavelId === p.id) vv.separacao.responsavelId = null;
         }, { render: true }), { classe: 'perigo pequeno', rotuloAcessivel: `Tirar ${p.nome || 'esta pessoa'} da viagem` })));
   });
+  const disponiveis = salvasDisponiveis(ctx.pessoasSalvas, v.viajantes);
+  const salvas = ordenar(ctx.pessoasSalvas);
+  const blocoSalvas = salvas.length ? el('div', { class: 'cartao pessoas-salvas' },
+    el('h3', {}, '👥 Pessoas salvas'),
+    disponiveis.length
+      ? [el('p', { class: 'ajuda' }, 'Toque no nome para incluir na viagem:'),
+        el('div', { class: 'acoes' }, ...disponiveis.map((s) => botao(`+ ${s.nome}`, () => ctx.adicionarSalva(s.id), { classe: 'pequeno secundario', rotuloAcessivel: `Incluir ${s.nome} na viagem` })))]
+      : el('p', { class: 'ajuda' }, 'Todas as pessoas salvas já estão nesta viagem.'),
+    recolhido('r-salvas-gerenciar', 'Apagar pessoas salvas',
+      el('ul', { class: 'lista-simples' }, ...salvas.map((s) => el('li', {}, `${s.nome} `,
+        botao('Esquecer', () => ctx.esquecerSalva(s.id), { classe: 'pequeno perigo', rotuloAcessivel: `Esquecer ${s.nome}` })))),
+      el('p', { class: 'ajuda' }, 'Esquecer tira a pessoa só da lista de salvas. As viagens já planejadas não mudam.'))) : null;
   return el('div', {},
+    blocoSalvas,
     erros.viajantes ? el('p', { class: 'erro', role: 'alert' }, `✖ ${erros.viajantes}`) : null,
     erros.condutor ? el('p', { class: 'erro', role: 'alert' }, `✖ ${erros.condutor}`) : null,
     v.viajantes.length ? el('ol', { class: 'lista-cartoes' }, ...pessoas) : el('p', { class: 'intro' }, 'Comece por você: toque no botão abaixo.'),

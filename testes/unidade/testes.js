@@ -23,6 +23,8 @@ import { congelarSeTerminou, basesDaViagem, congelamentoValido } from '../../sit
 import { textoDaRota, lerRotaCompartilhada, linkViagemCompleta, lerViagemCompartilhada } from '../../site/js/interface/compartilhar.js';
 import { modeloListaIndividual, separadorDaLista, migrarViagem, TELA, viagemConcluida, MODO, ehSimples, telasDoModo, telaPermitida } from '../../site/js/dominio/viagem.js';
 import { novidadesDesde, compararVersoes, NOVIDADES } from '../../site/js/interface/novidades.js';
+import { salvarPessoa, esquecerPessoa, viajanteDeSalva, salvasDisponiveis } from '../../site/js/dominio/pessoas.js';
+import { resumoAlternativasTrechos } from '../../site/js/dominio/calculo.js';
 import { VERSAO_APP } from '../../site/js/offline/preparacao.js';
 import { precoAutomatico, ondeFica } from '../../site/js/dominio/calculo.js';
 import { dePhoton, ufPorNome, buscar, reverso } from '../../site/js/servicos/buscador.js';
@@ -918,8 +920,46 @@ teste('Novidades: a mais nova é a versão atual do app e as datas são válidas
 });
 teste('Novidades: mostra todas as versões depois da última vista', () => {
   igual(novidadesDesde('13.0.0', '13.2.0').map((n) => n.versao).join(','), '13.2.0,13.1.0');
+  igual(novidadesDesde('13.2.0', '13.3.0').map((n) => n.versao).join(','), '13.3.0');
   igual(novidadesDesde('13.1.0', '13.2.0').map((n) => n.versao).join(','), '13.2.0');
   igual(novidadesDesde('13.2.0', '13.2.0').length, 0);
-  igual(novidadesDesde(undefined, '13.2.0').length, NOVIDADES.length);
+  igual(novidadesDesde(undefined, VERSAO_APP).length, NOVIDADES.length);
   verdade(compararVersoes('13.10.0', '13.9.0') > 0);
+});
+
+// ---------- Pessoas salvas ----------
+teste('Pessoas salvas: salvar, atualizar pelo mesmo id e manter ordem alfabética', () => {
+  let r = salvarPessoa([], { id: 'v1', nome: 'Zeca', nascimento: '1990-01-01', faixa: '', condutor: true });
+  r = salvarPessoa(r.lista, { id: 'v2', nome: 'ana', nascimento: '', faixa: 'adulto', condutor: false });
+  igual(r.lista.map((p) => p.nome).join(','), 'ana,Zeca');
+  const id = r.lista.find((p) => p.nome === 'Zeca').id;
+  r = salvarPessoa(r.lista, { id: 'v9', salvaId: id, nome: 'Zeca Silva', nascimento: '1990-01-01', condutor: true });
+  igual(r.lista.length, 2); igual(r.salvaId, id); verdade(r.lista.some((p) => p.nome === 'Zeca Silva'));
+  verdade(!('id' in r.lista[0]) || r.lista.every((p) => p.id !== 'v1'), 'não guarda o id do viajante da viagem');
+});
+teste('Pessoas salvas: incluir na viagem cria viajante novo e some da lista de disponíveis', () => {
+  const { lista } = salvarPessoa([], { nome: 'Bia', nascimento: '2015-05-05', condutor: false });
+  const v = viajanteDeSalva(lista[0]);
+  igual(v.nome, 'Bia'); igual(v.nascimento, '2015-05-05'); igual(v.salvaId, lista[0].id); verdade(v.id !== lista[0].id);
+  igual(salvasDisponiveis(lista, []).length, 1); igual(salvasDisponiveis(lista, [v]).length, 0);
+  igual(esquecerPessoa(lista, lista[0].id).length, 0);
+});
+teste('Pessoas salvas: o salvaId do viajante passa pela exportação', async () => {
+  const v = novaViagem(); v.viajantes = [{ ...viajanteDeSalva({ id: 's1', nome: 'Caio', nascimento: '', faixa: 'adulto', condutor: false }) }];
+  igual((await conferirImportacao(await exportar([v]))).viagens[0].viajantes[0].salvaId, 's1');
+});
+// ---------- Caminho por trecho ----------
+teste('Caminho por trecho: opções só nos trechos com mais de um caminho, com números do sentido inteiro', () => {
+  const v = novaViagem(); v.origem = lugar(-23.5, -46.6); v.destino = lugar(-22.0, -47.0);
+  v.paradas.ida = [{ ...novaParada(), lugar: lugar(-22.9, -47.0), duracaoMin: 15 }];
+  v.datas = { ida: { data: '2027-03-15', hora: '08:00' }, volta: { data: '2027-03-16', hora: '08:00' } };
+  const leg = (km) => ({ km, duracao_s: km * 60, amostras: [] });
+  v.rotas.ida = { chave: chaveRota(v, 'ida'), legs: [leg(100), leg(50)], alternativas: [], escolhida: 0,
+    trechos: [{ alternativas: [leg(100), leg(120)], escolhida: 0 }, null] };
+  const r = resumoAlternativasTrechos(v, null, 'ida');
+  igual(r.length, 1); igual(r[0].trecho, 0);
+  igual(r[0].opcoes.map((o) => o.km).join(','), '150,170'); verdade(r[0].opcoes[0].escolhida);
+  v.paradas.ida[0].duracaoMin = 30; // mudar a viagem não muda a chave de rota só com duração; trocar o lugar sim
+  v.paradas.ida[0].lugar = lugar(-22.8, -47.1);
+  igual(resumoAlternativasTrechos(v, null, 'ida').length, 0, 'rota antiga não oferece opções');
 });
