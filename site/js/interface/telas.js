@@ -3,7 +3,7 @@
 // uma pergunta por bloco, valores padrão já preenchidos e o que é opcional ou técnico recolhido.
 import { el, campo, botao, anunciar, escolha, recolhido, explicar, reais, anexar, escrever } from './dom.js';
 import { derivados, validarVeiculo } from '../dominio/combustivel.js';
-import { novaParada, novoViajante, novoId, modeloListaIndividual, separadorDaLista, chaveItemLista, TELA, ehSimples } from '../dominio/viagem.js';
+import { novaParada, novoViajante, novoId, modeloListaIndividual, separadorDaLista, chaveItemLista, TELA, ehSimples, SUGESTOES_COLETIVA, ITENS_POR_PESSOA, ITENS_POR_DIA, sugestoesIndividuais, novoItemLista } from '../dominio/viagem.js';
 import { salvasDisponiveis, ordenar } from '../dominio/pessoas.js';
 import { escolhaDeCaminhos } from './revisao.js';
 import { CATEGORIAS_ALUGUEL, LOCADORAS, FONTES_ALUGUEL, CONSULTADO_EM, categoriaAluguel } from '../dominio/aluguel.js';
@@ -40,18 +40,18 @@ export function tela1(ctx) {
     bloco('ida', '🚗 Ida', 'Dia da ida', 'Hora de sair de casa'),
     bloco('volta', '🏠 Volta', 'Dia da volta', 'Hora de sair para voltar'),
     resumo,
-    el('p', { class: 'ajuda' }, 'Use o horário do lugar de onde você sai. Se não souber a hora exata, deixe 08:00 e mude depois.'),
     recolhido('r-nome', 'Dar um nome para a viagem (opcional)',
       campo({ id: 'nome', explicacao: EXPLICA.nome, rotulo: 'Nome da viagem', valor: v.nome, erro: erros.nome, ajuda: 'Exemplo: Férias na praia.', attrs: { maxlength: 80 }, aoMudar: (x) => ctx.alterar((vv) => { vv.nome = x; }) })));
 }
 
 // ---------- Escolha de lugar (telas 2 e 3) ----------
 export function seletorLugar({ id, rotulo, valor, erro, aoEscolher, ctx, comGeolocalizacao, ajuda, explicacao }) {
-  const [btExplica, painelExplica] = explicar(id, rotulo, explicacao);
+  const dicaBusca = online() ? (ajuda || 'Para obter o endereço completo, procure por rua, número, bairro, cidade e UF ou CEP.') : 'Sem internet: só aparecem lugares que você já usou.';
+  const [btExplica, painelExplica] = explicar(id, rotulo, [].concat(explicacao || [], dicaBusca, '🔒 O que você digita vai para um serviço de mapas gratuito. Seu nome e a placa do carro nunca são enviados.'));
   const caixa = el('div', { class: 'campo seletor-lugar' });
   if (valor) {
     anexar(caixa, 
-      el('p', { class: 'rotulo-campo', id: `${id}-rotulo` }, rotulo),
+      el('div', { class: 'rotulo-linha' }, el('p', { class: 'rotulo-campo', id: `${id}-rotulo` }, rotulo), btExplica), painelExplica,
       el('div', { class: 'lugar-escolhido' }, el('span', {}, `📍 ${valor.rotulo || valor.nome}`),
         botao('Trocar', () => aoEscolher(null), { classe: 'secundario pequeno', rotuloAcessivel: `Trocar: ${rotulo}` })));
     return caixa;
@@ -90,7 +90,7 @@ export function seletorLugar({ id, rotulo, valor, erro, aoEscolher, ctx, comGeol
   };
   const entrada = el('input', {
     id, type: 'search', autocomplete: 'off', enterkeyhint: 'search', placeholder: 'Cidade ou endereço',
-    'aria-describedby': `${id}-ajuda${erro ? ` ${id}-erro` : ''}`, 'aria-invalid': erro ? 'true' : null, 'aria-controls': `${id}-resultados`,
+    'aria-describedby': erro ? `${id}-erro` : null, 'aria-invalid': erro ? 'true' : null, 'aria-controls': `${id}-resultados`,
   });
   entrada.addEventListener('input', () => {
     clearTimeout(espera);
@@ -117,7 +117,6 @@ export function seletorLugar({ id, rotulo, valor, erro, aoEscolher, ctx, comGeol
 
   anexar(caixa, 
     el('div', { class: 'rotulo-linha' }, el('label', { for: id, class: 'rotulo-grande' }, rotulo), btExplica), painelExplica,
-    el('p', { class: 'ajuda', id: `${id}-ajuda` }, online() ? (ajuda || 'Para obter o endereço completo, procure por rua, número, bairro, cidade e UF ou CEP.') : 'Sem internet: só aparecem lugares que você já usou.'),
     geo,
     el('div', { class: 'linha-busca' }, entrada, botao('Procurar', () => entrada.value.trim() && consultar(entrada.value, true))),
     estado, lista,
@@ -131,8 +130,7 @@ export function tela2(ctx) {
   return el('div', {},
     seletorLugar({ id: 'origem', explicacao: EXPLICA.origem, rotulo: 'De onde você sai?', valor: v.origem, erro: erros.origem, ctx, comGeolocalizacao: true, aoEscolher: (l) => ctx.alterar((vv) => { vv.origem = l; }, { render: true }) }),
     seletorLugar({ id: 'destino', explicacao: EXPLICA.destino, rotulo: 'Para onde você vai?', valor: v.destino, erro: erros.destino, ctx, aoEscolher: (l) => ctx.alterar((vv) => { vv.destino = l; }, { render: true }) }),
-    escolhaDeCaminhos(ctx),
-    el('p', { class: 'ajuda' }, '🔒 Para achar o lugar, o que você digita vai para um serviço de mapas gratuito. Seu nome e a placa do carro nunca são enviados.'));
+    escolhaDeCaminhos(ctx));
 }
 
 // ---------- Tela 4: Paradas (depois do carro) ----------
@@ -157,7 +155,7 @@ function blocoParada(ctx, sentido, p, i, total) {
       ? el('fieldset', { class: 'grupo' }, el('legend', {}, 'Quando vai seguir viagem?'),
         el('div', { class: 'linha' },
           campo({ id: `${k}.saida.data`, explicacao: EXPLICA.saidaPernoite, rotulo: 'Dia', tipo: 'data', valor: p.saidaAgendada.data, erro: erros[`${k}.saida`], aoMudar: (x) => mudar((pp) => { pp.saidaAgendada.data = x; }) }),
-          campo({ id: `${k}.saida.hora`, rotulo: 'Hora', tipo: 'hora', valor: p.saidaAgendada.hora, aoMudar: (x) => mudar((pp) => { pp.saidaAgendada.hora = x; }) })))
+          campo({ id: `${k}.saida.hora`, rotulo: 'Hora', ajuda: 'A hora em que vocês saem desta parada para seguir viagem.', tipo: 'hora', valor: p.saidaAgendada.hora, aoMudar: (x) => mudar((pp) => { pp.saidaAgendada.hora = x; }) })))
       : campo({ id: `${k}.duracao`, explicacao: EXPLICA.duracaoParada, rotulo: 'Quantos minutos vai ficar?', tipo: 'number', valor: p.duracaoMin, erro: erros[`${k}.duracao`], attrs: { inputmode: 'numeric' }, aoMudar: (x) => mudar((pp) => { pp.duracaoMin = x; }) }),
     campo({ id: `${k}.alimentacao`, rotulo: 'Custo com alimentação (R$) · opcional', tipo: 'dinheiro', casasDecimais: 2,
       valor: p.custoAlimentacao, erro: erros[`${k}.alimentacao`], ajuda: 'Informe o valor total da alimentação nesta parada.',
@@ -165,8 +163,8 @@ function blocoParada(ctx, sentido, p, i, total) {
     campo({ id: `${k}.abastecer`, explicacao: EXPLICA.abastecerParada, rotulo: '⛽ Já sei que vou abastecer aqui (opcional)', tipo: 'checkbox', valor: !!p.abastecer, aoMudar: (x) => mudar((pp) => { pp.abastecer = x ? { modo: 'completar', litros: null } : null; }, true) }),
     p.abastecer ? precoDaParada(ctx, p, k, mudar) : null,
     p.abastecer ? recolhido(`r-abast-${p.id}`, 'Mais opções do abastecimento (pode pular)',
-      campo({ id: `${k}.parcial`, rotulo: 'Não vou completar: vou pôr só alguns litros', tipo: 'checkbox', valor: p.abastecer.modo === 'parcial', aoMudar: (x) => mudar((pp) => { pp.abastecer = { modo: x ? 'parcial' : 'completar', litros: pp.abastecer?.litros ?? null }; }, true) }),
-      p.abastecer.modo === 'parcial' ? campo({ id: `${k}.litros`, rotulo: 'Quantos litros?', tipo: 'number', valor: p.abastecer.litros, erro: erros[`${k}.litros`], aoMudar: (x) => mudar((pp) => { pp.abastecer.litros = x; }) }) : null,
+      campo({ id: `${k}.parcial`, rotulo: 'Não vou completar: vou pôr só alguns litros', ajuda: 'Marque se não vai encher o tanque nesta parada. Aí você informa quantos litros vai pôr.', tipo: 'checkbox', valor: p.abastecer.modo === 'parcial', aoMudar: (x) => mudar((pp) => { pp.abastecer = { modo: x ? 'parcial' : 'completar', litros: pp.abastecer?.litros ?? null }; }, true) }),
+      p.abastecer.modo === 'parcial' ? campo({ id: `${k}.litros`, rotulo: 'Quantos litros?', ajuda: 'Quantos litros pretende pôr nesta parada.', tipo: 'number', valor: p.abastecer.litros, erro: erros[`${k}.litros`], aoMudar: (x) => mudar((pp) => { pp.abastecer.litros = x; }) }) : null,
       p.lugar && ctx.precoAutomatico(p.lugar)
         ? campo({ id: `${k}.preco`, rotulo: 'Vai pagar outro preço? Informe (R$ por litro)', tipo: 'dinheiro', valor: p.preco, erro: erros[`${k}.preco`], ajuda: 'Deixe em branco para usar o preço automático.', aoMudar: (x) => mudar((pp) => { pp.preco = x; }) })
         : null) : null,
@@ -250,8 +248,7 @@ export function telaCarro(ctx) {
     return el('div', {},
       escolha({ id: 'v.categoria', explicacao: EXPLICA.veiculo, rotulo: 'Qual é o veículo?', opcoes: CATEGORIAS, valor: ve.categoria, erro: erros.categoria, aoMudar: mudar('categoria', true) }),
       ve.categoria === 'Automóvel com reboque' ? campo({ id: 'v.eixos', explicacao: EXPLICA.eixos, rotulo: 'Quantos eixos tem o conjunto (carro + reboque)?', tipo: 'number', valor: ve.eixos, erro: erros.eixos, ajuda: 'Cada eixo é um par de rodas. Carro com reboque comum: 3 eixos.', attrs: { inputmode: 'numeric' }, aoMudar: mudar('eixos') }) : null,
-      ve.categoria === 'Utilitário' ? escolha({ id: 'v.rodagemDupla', explicacao: EXPLICA.rodagem, rotulo: 'As rodas traseiras são duplas (2 pneus de cada lado)?', opcoes: [{ valor: 'Não', texto: 'Não' }, { valor: 'Sim', texto: 'Sim' }], valor: ve.rodagemDupla || 'Não', erro: erros.rodagemDupla, aoMudar: mudar('rodagemDupla') }) : null,
-      el('p', { class: 'ajuda' }, 'O tipo de veículo serve para calcular o valor dos pedágios.'));
+      ve.categoria === 'Utilitário' ? escolha({ id: 'v.rodagemDupla', explicacao: EXPLICA.rodagem, rotulo: 'As rodas traseiras são duplas (2 pneus de cada lado)?', opcoes: [{ valor: 'Não', texto: 'Não' }, { valor: 'Sim', texto: 'Sim' }], valor: ve.rodagemDupla || 'Não', erro: erros.rodagemDupla, aoMudar: mudar('rodagemDupla') }) : null);
   }
   return el('div', {},
     escolha({ id: 'v.categoria', explicacao: EXPLICA.veiculo, rotulo: 'Qual é o veículo?', opcoes: CATEGORIAS, valor: ve.categoria, erro: erros.categoria, aoMudar: mudar('categoria', true) }),
@@ -285,7 +282,7 @@ function blocoAluguel(ctx, mudar) {
   return el('div', {},
     escolha({ id: 'v.aluguel', explicacao: EXPLICA.aluguel, rotulo: 'O veículo é alugado?', opcoes: [{ valor: 'Não', texto: 'Não' }, { valor: 'Sim', texto: 'Sim' }], valor: ve.aluguel || 'Não', aoMudar: mudar('aluguel', true) }),
     sim ? el('div', { class: 'cartao' },
-      escolha({ id: 'v.aluguelCategoria', rotulo: 'Categoria do carro alugado', opcoes: CATEGORIAS_ALUGUEL.map((c) => ({ valor: c.valor, texto: c.texto })), valor: ve.aluguelCategoria, erro: erros.aluguelCategoria, aoMudar: mudar('aluguelCategoria', true) }),
+      escolha({ id: 'v.aluguelCategoria', rotulo: 'Categoria do carro alugado', ajuda: 'O tamanho do carro que vai alugar. Sem cotação, o app usa a diária típica pesquisada para a categoria (≈).', opcoes: CATEGORIAS_ALUGUEL.map((c) => ({ valor: c.valor, texto: c.texto })), valor: ve.aluguelCategoria, erro: erros.aluguelCategoria, aoMudar: mudar('aluguelCategoria', true) }),
       cat ? el('p', { class: 'ajuda' }, `Diária de referência: de ${reais(cat.min)} a ${reais(cat.max)}, típica de ${reais(cat.tipica)} (pesquisa de ${CONSULTADO_EM.split('-').reverse().join('/')}; dezembro, janeiro e feriados costumam ser mais caros).`) : null,
       el('h4', {}, 'Valor exato: cote na locadora com a sua conta'),
       el('p', { class: 'ajuda' }, 'Toque na locadora: o site dela abre em outra aba. Entre com a sua conta (assim valem seus descontos e pontos), faça a cotação com as datas da viagem e volte aqui com o valor total.'),
@@ -293,7 +290,7 @@ function blocoAluguel(ctx, mudar) {
         onclick: () => { if (!ve.aluguelLocadora) mudar('aluguelLocadora')(l.nome.replace(' (compara locadoras)', '')); } }, `Cotar na ${l.nome.replace(' (compara locadoras)', '')} ↗`))),
       campo({ id: 'v.aluguelTotal', rotulo: 'Valor total da cotação (R$)', tipo: 'dinheiro', valor: ve.aluguelTotal, erro: erros.aluguelTotal,
         ajuda: 'O total que a locadora mostrou para todas as diárias, já com taxas e proteções escolhidas. Em branco, o app usa a diária abaixo ou a de referência.', aoMudar: mudar('aluguelTotal', true) }),
-      ve.aluguelTotal ? campo({ id: 'v.aluguelLocadora', rotulo: 'Onde cotou (opcional)', tipo: 'select', lista: LOCADORAS.map((l) => l.nome.replace(' (compara locadoras)', '')), valor: ve.aluguelLocadora, aoMudar: mudar('aluguelLocadora') }) : null,
+      ve.aluguelTotal ? campo({ id: 'v.aluguelLocadora', rotulo: 'Onde cotou (opcional)', ajuda: 'A locadora ou o site onde fez a cotação. Serve só para você lembrar depois.', tipo: 'select', lista: LOCADORAS.map((l) => l.nome.replace(' (compara locadoras)', '')), valor: ve.aluguelLocadora, aoMudar: mudar('aluguelLocadora') }) : null,
       recolhido('r-aluguel-diaria', 'Só sei o valor da diária',
         campo({ id: 'v.aluguelDiaria', rotulo: 'Diária que você cotou (R$)', tipo: 'dinheiro', valor: ve.aluguelDiaria, erro: erros.aluguelDiaria,
           ajuda: 'O app multiplica pelo número de diárias da viagem.', aoMudar: mudar('aluguelDiaria') })),
@@ -426,7 +423,7 @@ function parteQuemVai(ctx) {
       ctx.render({ foco: `p.${nova.id}.nome` });
     }, { classe: 'largo' }),
     el('p', { class: 'ajuda' }, `Nunca pedimos CPF, número ou foto de documento. ${AVISO_FIXO}`),
-    v.viajantes.length ? botao('Próximo: o que levar →', () => ctx.selecionarParteTela5('listas'), { classe: 'secundario largo' }) : null);
+    v.viajantes.length && !ctx.novaTela ? botao('Próximo: o que levar →', () => ctx.selecionarParteTela5('listas'), { classe: 'secundario largo' }) : null);
 }
 
 // Pergunta "quem separa": cada um a sua lista, ou uma pessoa para todos (com a escolha do responsável).
@@ -448,7 +445,7 @@ function perguntaQuemSepara(ctx) {
       aoMudar: mudar('modo'),
     }),
     s.modo === 'uma_pessoa' ? escolha({
-      id: 'separacao.responsavel', rotulo: 'Quem vai separar?', valor: s.responsavelId,
+      id: 'separacao.responsavel', rotulo: 'Quem vai separar?', ajuda: 'A pessoa que vai separar as coisas de todos. O nome dela aparece em cada lista.', valor: s.responsavelId,
       opcoes: pessoas.map((p) => ({ valor: p.id, texto: p.nome || 'pessoa sem nome' })),
       aoMudar: mudar('responsavelId'),
     }) : null);
@@ -456,10 +453,10 @@ function perguntaQuemSepara(ctx) {
 
 function parteOQueLevar(ctx) {
   const { v } = ctx;
+  if (ctx.novaTela) return listasEmTelas(ctx);
   return el('section', { 'aria-labelledby': 't-listas', class: 'secao' },
     el('h2', { id: 't-listas', tabindex: '-1' }, '🧳 O que levar'),
     perguntaQuemSepara(ctx),
-    el('p', { class: 'ajuda' }, 'Revise a lista e escolha se quer usá-la ou ignorá-la. Você pode marcar os itens depois.'),
     ...v.listas.map((l, li) => blocoLista(ctx, l, li)),
     // Uma lista por pessoa, já com o básico. Quem já tem lista não ganha outra (evita duplicar).
     ...v.viajantes.filter((p) => !v.listas.some((l) => l.viajanteId === p.id)).map((p) => botao(
@@ -468,9 +465,51 @@ function parteOQueLevar(ctx) {
     botao('← Voltar para quem vai', () => ctx.selecionarParteTela5('pessoas'), { classe: 'secundario' }));
 }
 
+// Nova tela: cada lista abre numa tela própria; ao concluir, volta para a lista das listas.
+function listasEmTelas(ctx) {
+  const { v } = ctx;
+  const li = v.listas.findIndex((l) => l.id === ctx.listaAberta);
+  if (li >= 0) {
+    return el('section', { 'aria-labelledby': 't-listas', class: 'secao' },
+      botao('← O que levar', () => ctx.abrirLista(null), { classe: 'secundario pequeno' }),
+      el('h2', { id: 't-listas', tabindex: '-1' }, `🧳 ${v.listas[li].titulo}`),
+      blocoLista(ctx, v.listas[li], li),
+      botao('✔ Concluir e voltar ao que levar', () => ctx.abrirLista(null), { classe: 'largo' }));
+  }
+  const ordem = v.listas.map((l) => l).sort((a, b) => (a.escopo === 'geral' ? -1 : b.escopo === 'geral' ? 1 : a.titulo.localeCompare(b.titulo, 'pt-BR')));
+  const [btAjuda, painelAjuda] = explicar('t-listas-ajuda', 'Listas do que levar', 'Toque numa lista para abrir. Dá para marcar, mudar a quantidade, excluir qualquer item (até os sugeridos) e acrescentar itens.');
+  return el('section', { 'aria-labelledby': 't-listas', class: 'secao' },
+    el('div', { class: 'linha-ajuda' }, el('h2', { id: 't-listas', tabindex: '-1' }, '🧳 O que levar'), btAjuda), painelAjuda,
+    perguntaQuemSepara(ctx),
+    el('div', { class: 'lista-de-listas' }, ...ordem.map((l) => {
+      const feitos = l.itens.filter((x) => x.feito).length;
+      const b = botao('', () => ctx.abrirLista(l.id), { classe: 'assunto', rotuloAcessivel: `Abrir ${l.titulo}: ${feitos} de ${l.itens.length} itens separados` });
+      b.replaceChildren(el('span', { class: 'assunto-icone', 'aria-hidden': 'true' }, l.escopo === 'geral' ? '☀️' : '👤'), el('span', { class: 'assunto-titulo' }, l.titulo), el('small', {}, `${feitos} de ${l.itens.length} itens separados`));
+      return b;
+    })),
+    ...v.viajantes.filter((p) => !v.listas.some((l) => l.viajanteId === p.id)).map((p) => botao(
+      `🧳 Criar a lista de ${p.nome || 'pessoa sem nome'}`, () => criarListaIndividual(ctx, p.id), { classe: 'secundario largo' })));
+}
+
+/** Cria a lista de cada pessoa que ainda não tem (já com o básico para a idade e os dias da viagem). */
+export function criarListasQueFaltam(vv) {
+  for (const p of vv.viajantes) {
+    if (vv.listas.some((l) => l.viajanteId === p.id)) continue;
+    const idade = idadeNaViagem(p, vv.datas.ida.data, vv.datas.ida.data);
+    vv.listas.push(modeloListaIndividual(p, idade.idadeMin ?? null, diasDaViagemSimples(vv)));
+  }
+}
+
 function diasDaViagemSimples(v) {
   const a = Date.parse(`${v.datas.ida.data}T12:00:00Z`), b = Date.parse(`${v.datas.volta.data}T12:00:00Z`);
   return Number.isFinite(a) && Number.isFinite(b) && b >= a ? Math.round((b - a) / 86400000) + 1 : null;
+}
+
+/** Itens que o app sugere para esta lista (a pessoa pode ter excluído alguns). */
+export function sugeridosDaLista(v, l) {
+  if (l.escopo === 'geral') return SUGESTOES_COLETIVA;
+  const p = v.viajantes.find((x) => x.id === l.viajanteId);
+  return p ? sugestoesIndividuais(idadeNaViagem(p, v.datas.ida.data, v.datas.ida.data).idadeMin ?? null) : [];
 }
 
 function criarListaIndividual(ctx, viajanteId) {
@@ -524,24 +563,33 @@ export function blocoLista(ctx, l, li) {
   nova.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); adicionar(); } });
   const feitos = l.itens.filter((x) => x.feito).length;
   const quem = separadorDaLista(ctx.v, l);
+  const faltam = sugeridosDaLista(ctx.v, l).filter((t) => !l.itens.some((i) => chaveItemLista(i.texto) === chaveItemLista(t)));
+  const pessoas = ctx.v.viajantes.length;
+  // Itens em ordem alfabética na tela; cada um guarda a posição real na lista para marcar, mudar ou excluir.
+  const ordem = l.itens.map((item, ii) => [item, ii]).sort((a, b) => a[0].texto.localeCompare(b[0].texto, 'pt-BR'));
   return el('div', { class: 'cartao' },
     el('h3', {}, `${l.titulo} — ${feitos} de ${l.itens.length} separados`),
     quem ? el('p', { class: 'ajuda' }, `👤 Quem separa: ${quem}`) : null,
     l.escopo === 'individual' ? botao('Imprimir checklist', () => imprimirListaIndividual(ctx.v, l),
       { classe: 'secundario pequeno nao-imprimir', rotuloAcessivel: 'Imprimir checklist: ' + l.titulo }) : null,
-    el('ul', { class: 'checklist' }, ...l.itens.map((item, ii) => {
+    el('ul', { class: 'checklist' }, ...ordem.map(([item, ii]) => {
       // Quantidade opcional ("5", "2 pares"…), salva enquanto a pessoa digita.
+      const porPessoa = l.escopo === 'geral' && pessoas && ITENS_POR_PESSOA.includes(item.texto);
       const qtd = el('input', {
         id: `qtd.${item.id}`, type: 'text', class: 'qtd', value: item.quantidade || '', maxlength: 10, autocomplete: 'off',
-        inputmode: 'numeric', placeholder: 'Qtd.', 'aria-label': `Quantidade: ${item.texto}`,
+        inputmode: 'numeric', placeholder: porPessoa ? String(pessoas) : 'Qtd.', 'aria-label': `Quantidade: ${item.texto}${porPessoa ? ` (sugestão: 1 por pessoa, ${pessoas})` : ''}`,
       });
       qtd.addEventListener('input', () => ctx.alterar((vv) => { vv.listas[li].itens[ii].quantidade = qtd.value.trim(); }));
       return el('li', {},
         campo({ id: `item.${item.id}`, rotulo: item.texto, tipo: 'checkbox', valor: item.feito, aoMudar: (x) => ctx.alterar((vv) => { vv.listas[li].itens[ii].feito = x; }, { render: true, foco: `item.${item.id}` }) }),
         qtd,
-        botao('✖', () => ctx.alterar((vv) => { vv.listas[li].itens.splice(ii, 1); }, { render: true }), { classe: 'pequeno icone', rotuloAcessivel: `Apagar o item ${item.texto}` }));
+        botao('🗑', () => { ctx.alterar((vv) => { vv.listas[li].itens.splice(ii, 1); }, { render: true }); anunciar(`${item.texto} excluído da lista.`); }, { classe: 'pequeno icone excluir-item', rotuloAcessivel: `Excluir o item ${item.texto}` }));
     })),
     el('label', { for: `lista.${l.id}.novo`, class: 'rotulo-campo' }, 'Acrescentar item'),
     el('div', { class: 'linha-busca' }, nova, botao('Acrescentar', adicionar)),
+    faltam.length ? botao(`↺ Acrescentar os itens sugeridos (${faltam.length})`, () => ctx.alterar((vv) => {
+      const dias = l.escopo === 'individual' ? diasDaViagemSimples(vv) : null;
+      vv.listas[li].itens.push(...faltam.map((t) => novoItemLista(t, dias && ITENS_POR_DIA.includes(t) ? String(dias) : '')));
+    }, { render: true }), { classe: 'secundario pequeno nao-imprimir', rotuloAcessivel: `Acrescentar de volta os itens sugeridos que não estão na lista: ${faltam.join(', ')}` }) : null,
     l.escopo === 'individual' ? botao('Apagar esta lista', () => ctx.alterar((vv) => { vv.listas.splice(li, 1); }, { render: true }), { classe: 'perigo pequeno' }) : null);
 }

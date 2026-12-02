@@ -328,3 +328,64 @@ main, .menu, .aviso-versao { overflow-wrap: break-word; }
 .itens-compartilhar { text-align: left; }
 .itens-compartilhar .campo-check { justify-content: flex-start; }
 #titulo-sugestao ~ .campo { text-align: left; }
+
+/* ---------- Botão "?" sempre alinhado: texto à esquerda, "?" na mesma coluna à direita ---------- */
+.rotulo-linha { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 8px; }
+.rotulo-linha .botao-explica, .linha-ajuda .botao-explica, .config-item .botao-explica { margin-left: 0; justify-self: end; }
+.escolha legend, .grupo > legend { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; }
+.escolha legend .botao-explica { margin-left: auto; }
+.campo-check { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 4px 10px; }
+.campo-check > .explicacao, .campo-check > .erro { grid-column: 1 / -1; }
+.campo-check .botao-explica { margin-left: 0; }
+.linha-ajuda { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 8px; }
+.linha-ajuda > h2 { margin: .6em 0 .3em; }
+.checklist li { display: grid; grid-template-columns: 1fr 72px auto; gap: 6px; align-items: center; }
+.checklist .qtd { min-height: 40px; width: 100%; padding: 4px 8px; font: inherit; color: var(--texto); background: var(--fundo); border: 2px solid var(--borda); border-radius: var(--raio); }
+.excluir-item { color: var(--erro); background: transparent; border-color: transparent; }
+
+/* ---------- Nova tela (teste): painel com os números e um botão para cada assunto ---------- */
+.painel h1 { margin-bottom: 0; }
+.painel-numeros { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 12px 0 8px; }
+.painel-numeros > div { background: var(--cartao); border-radius: var(--raio); padding: 8px 12px; }
+.painel-numeros small { display: block; color: var(--suave); font-size: .85rem; }
+.painel-numeros strong { font-size: 1.2rem; }
+.painel-chegada { background: var(--cartao); border-radius: var(--raio); padding: 8px 12px; margin: 0 0 8px; }
+.painel-lembrete { display: grid; grid-template-columns: auto 1fr; gap: 8px; background: var(--cartao); border-left: 4px solid var(--primaria); border-radius: var(--raio); padding: 8px 12px; margin: 8px 0; }
+.painel-lembrete p { margin: 0 0 4px; }
+.painel-gastos { border: 1px solid var(--borda); border-radius: var(--raio); padding: 6px 12px; margin: 8px 0; }
+.painel-gastos > div { display: flex; justify-content: space-between; gap: 8px; padding: 3px 0; }
+.painel-assuntos, .lista-de-listas { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 8px; margin: 12px 0; }
+.botao.assunto { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; text-align: left; margin: 0; min-height: 76px; background: var(--fundo); color: var(--texto); border-color: var(--borda); }
+.assunto-icone { font-size: 1.3rem; }
+.assunto small { color: var(--suave); font-weight: 400; font-size: .85rem; }
+.painel-acoes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 8px; }
+.painel-acoes .botao { margin: 4px 0; }
+
+/* ---------- Configurações e ajuda: grupos com título ---------- */
+.config-titulo { font-size: .8rem; text-transform: uppercase; letter-spacing: .04em; color: var(--suave); margin: 18px 4px 6px; }
+.config-caixa { border: 1px solid var(--borda); border-radius: 12px; overflow: hidden; }
+.config-item { display: grid; grid-template-columns: 1fr 48px; align-items: center; border-bottom: 1px solid var(--borda); }
+.config-caixa > .config-item:last-of-type { border-bottom: none; }
+.config-caixa > .explicacao { margin: 0; border-radius: 0; border-bottom: 1px solid var(--borda); }
+.botao.config-linha { display: flex; align-items: center; gap: 10px; width: 100%; margin: 0; border: none; border-radius: 0; background: transparent; color: var(--texto); text-align: left; font-weight: 600; min-height: 54px; }
+.config-icone { width: 24px; text-align: center; }
+.config-texto { flex: 1; }
+.config-valor { color: var(--suave); font-weight: 400; font-size: .9rem; white-space: nowrap; }
+.config-seta { color: var(--suave); font-size: 1.3rem; }
+.chave { width: 44px; height: 26px; border-radius: 13px; background: var(--borda); position: relative; flex: none; }
+.chave::after { content: ''; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: #fff; transition: left .2s; }
+.chave.ligada { background: var(--primaria); }
+.chave.ligada::after { left: 21px; }
+.config-versao { text-align: center; color: var(--suave); font-size: .85rem; margin-top: 16px; }
+
+/* ---------- Cores novas (Configurações e ajuda → Cores do app) ---------- */
+:root[data-tema="novo"] {
+  --fundo: #ffffff; --texto: #1f1f1d; --suave: #5f5e5a; --borda: #c9c7bd; --cartao: #f3f2ec;
+  --primaria: #2c2c2a; --primaria-texto: #ffffff; --foco: #185fa5;
+}
+@media (prefers-color-scheme: dark) {
+  :root[data-tema="novo"]:not([data-theme="light"]) {
+    --fundo: #1a1a19; --texto: #ecebe6; --suave: #b4b2a9; --borda: #55544f; --cartao: #262624;
+    --primaria: #ecebe6; --primaria-texto: #1a1a19; --foco: #85b7eb;
+  }
+}

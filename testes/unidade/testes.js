@@ -28,6 +28,10 @@ import { resumoAlternativasTrechos } from '../../site/js/dominio/calculo.js';
 import { calcularAluguel, contarDiarias, validarAluguel, CATEGORIAS_ALUGUEL } from '../../site/js/dominio/aluguel.js';
 import { viagemParaCompartilhar, ITENS_COMPARTILHAR } from '../../site/js/interface/compartilhar.js';
 import { VERSAO_APP } from '../../site/js/offline/preparacao.js';
+import { SUGESTOES_COLETIVA, sugestoesIndividuais, TITULO_LISTA_COLETIVA, ITENS_POR_DIA } from '../../site/js/dominio/viagem.js';
+import { totalOutrosGastos, numerosDoPainel } from '../../site/js/interface/painel.js';
+import { juntarAjuda } from '../../site/js/interface/dom.js';
+import { sugeridosDaLista, criarListasQueFaltam } from '../../site/js/interface/telas.js';
 import { precoAutomatico, ondeFica } from '../../site/js/dominio/calculo.js';
 import { dePhoton, ufPorNome, buscar, reverso } from '../../site/js/servicos/buscador.js';
 import { custosDaViagem, gruposParaComparar, custosDoAno, anosComViagem, chaveDestino } from '../../site/js/dominio/comparacao.js';
@@ -481,7 +485,8 @@ teste('Lista individual já vem com o básico; criança ganha itens a mais', () 
 teste('Migração das listas remove duplicatas sem perder marcações e quantidades', () => {
   const v = novaViagem();
   v.versao_esquema = 2;
-  v.listas[0].itens.push({ texto: 'Carregador de celular', feito: false });
+  // Viagem antiga: a lista de todos ainda tinha "Água e lanches" junto (as sugestões de hoje são outras).
+  v.listas[0].itens.push({ texto: 'Água e lanches', feito: false }, { texto: 'Carregador de celular', feito: false });
   const l = modeloListaIndividual({ id: 'a', nome: 'Ana' }, 1);
   l.itens.push({ texto: 'Lanche e água à mão no carro', feito: false }, { texto: '  escova e pasta de dente ', feito: true, quantidade: '2' });
   v.listas.push(l);
@@ -899,7 +904,9 @@ teste('Modo simples: 4 passos e telas de paradas e pessoas puladas', () => {
 teste('Modo simples: veículo só pede o que muda o pedágio', () => {
   const v = novaViagem(MODO.SIMPLES);
   igual(Object.keys(validarTela(v, TELA.CARRO)).length, 0, 'sem consumo e tanque');
-  verdade(Object.keys(validarTela(novaViagem(), TELA.CARRO)).length > 0, 'completo continua pedindo');
+  const completo = novaViagem(); completo.veiculo.consumo = null; completo.veiculo.tanque = null;
+  verdade(Object.keys(validarTela(completo, TELA.CARRO)).length > 0, 'completo continua pedindo');
+  igual(Object.keys(validarTela(novaViagem(), TELA.CARRO)).length, 0, 'viagem nova já vem com consumo e tanque comuns');
   v.veiculo.categoria = 'Automóvel com reboque'; v.veiculo.eixos = 2;
   verdade(validarTela(v, TELA.CARRO).eixos);
 });
@@ -923,7 +930,7 @@ teste('Novidades: a mais nova é a versão atual do app e as datas são válidas
 });
 teste('Novidades: uma nota por dia; reaparece quando a nota do dia ganha itens', () => {
   const atual = NOVIDADES[0];
-  igual(novidadesPendentes('13.0.0', undefined, VERSAO_APP).map((n) => n.versao).join(','), atual.versao);
+  igual(novidadesPendentes('13.0.0', undefined, VERSAO_APP)[0].versao, atual.versao, 'a nota mais nova vem primeiro');
   igual(novidadesPendentes(VERSAO_APP, assinaturaNota(atual), VERSAO_APP).length, 0, 'já viu tudo');
   igual(novidadesPendentes(VERSAO_APP, `${atual.versao}|${atual.data}|1`, VERSAO_APP).length, 1, 'nota ganhou itens');
   igual(novidadesPendentes('13.7.0', undefined, VERSAO_APP).length, 1, 'quem viu a numeração antiga do mesmo dia');
@@ -997,7 +1004,7 @@ teste('Compartilhar: só vai o que foi escolhido; origem, destino e modo vão se
   v.viajantes = [{ id: 'a', salvaId: 's', nome: 'Ana', nascimento: '', faixa: 'adulto', condutor: true }];
   v.rodizioIgnorado = 'x'; v.rotas.ida = { legs: [] };
   const so = viagemParaCompartilhar(v, ['datas']);
-  igual(so.datas.ida.data, '2027-03-15'); igual(so.paradas.ida.length, 0); igual(so.veiculo.consumo, null);
+  igual(so.datas.ida.data, '2027-03-15'); igual(so.paradas.ida.length, 0); igual(so.veiculo.consumo, 10, 'veículo não escolhido: volta ao padrão');
   igual(so.viajantes.length, 0); igual(so.modo, MODO.SIMPLES); verdade(so.origem && so.destino);
   igual(so.rotas.ida, null); verdade(!('rodizioIgnorado' in so));
   const tudo = viagemParaCompartilhar(v, ITENS_COMPARTILHAR.map((x) => x.id));
@@ -1032,4 +1039,52 @@ teste('Sugestões: link do WhatsApp com a versão e o texto; botão escondido se
   const { emailSugestao } = await import('../../site/js/interface/sugestoes.js');
   const m = emailSugestao('Ideia', '13.7.0', 'a@b.com');
   verdade(m.startsWith('mailto:a@b.com?subject=')); verdade(decodeURIComponent(m).includes('versão 13.7.0'));
+});
+
+// ---------- Versão 13.8.0: listas novas, nova tela e ajuda no "?" ----------
+teste('O que levar: lista de todos com as sugestões novas, em ordem alfabética e sem primeiros socorros', () => {
+  const v = novaViagem();
+  igual(v.listas[0].titulo, TITULO_LISTA_COLETIVA);
+  const textos = v.listas[0].itens.map((i) => i.texto);
+  igual(textos.join('|'), SUGESTOES_COLETIVA.join('|'));
+  verdade(textos.includes('Água') && textos.includes('Lanches'), 'água e lanches separados');
+  verdade(!textos.some((t) => /socorros|estepe|tag|sacola/i.test(t)), 'sem kit de primeiros socorros, estepe, tag ou sacola de lixo');
+  igual([...textos].sort((a, b) => a.localeCompare(b, 'pt-BR')).join('|'), textos.join('|'), 'em ordem alfabética');
+});
+teste('O que levar: lista de cada pessoa conforme a idade, com roupas pelos dias', () => {
+  verdade(sugestoesIndividuais(30).includes('Óculos de sol'));
+  verdade(!sugestoesIndividuais(30).includes('Fraldas e lenços umedecidos'));
+  verdade(sugestoesIndividuais(2).includes('Fraldas e lenços umedecidos'));
+  const l = modeloListaIndividual({ id: 'a', nome: 'Ana' }, 30, 3);
+  igual(l.itens.find((i) => i.texto === ITENS_POR_DIA[0]).quantidade, '3');
+});
+teste('O que levar: itens sugeridos que foram excluídos podem voltar', () => {
+  const v = novaViagem();
+  v.listas[0].itens = v.listas[0].itens.filter((i) => i.texto !== 'Lanterna');
+  const faltam = sugeridosDaLista(v, v.listas[0]).filter((t) => !v.listas[0].itens.some((i) => i.texto === t));
+  igual(faltam.join(), 'Lanterna');
+  v.datas.ida.data = '2027-03-15'; v.datas.volta.data = '2027-03-17';
+  v.viajantes = [{ id: 'p1', nome: 'Bia', nascimento: '2016-03-02', faixa: '', condutor: false }];
+  criarListasQueFaltam(v); criarListasQueFaltam(v);
+  igual(v.listas.filter((l) => l.viajanteId === 'p1').length, 1, 'não duplica a lista da pessoa');
+  verdade(v.listas[1].itens.some((i) => i.texto === 'Brinquedo ou livro para a viagem'), 'criança ganha itens a mais');
+});
+teste('Nova tela: outros gastos entram no custo total e o custo por pessoa divide pelo número de pessoas', () => {
+  const v = novaViagem();
+  v.outrosGastos = { hospedagem: 450, ingressos: 120.5, estacionamento: null };
+  igual(totalOutrosGastos(v), 570.5);
+  v.viajantes = [{ id: 'a' }, { id: 'b' }];
+  const r = { sentidos: { ida: { km: 72, trechos: [{ duracao_s: 3600 }] }, volta: { km: 72, trechos: [{ duracao_s: 3600 }] } },
+    combustivel: { simplificada: { valor: 100 } }, pedagios: { totalConfirmado: 40.6, totalManual: 0, totalPossivel: 0, desconhecidas: [] } };
+  const n = numerosDoPainel(v, null, r);
+  igual(Math.round(n.total * 100) / 100, 711.1);
+  igual(Math.round(n.porPessoa * 100) / 100, 355.55);
+  igual(n.km, 144); igual(n.horas, 2);
+});
+teste('Ajuda no "?": a ajuda escrita embaixo do campo vai para o balão', () => {
+  igual(juntarAjuda('Explica.', 'Ajuda.').join(' '), 'Explica. Ajuda.');
+  igual(juntarAjuda(null, null), null);
+  const c = campo({ id: 'teste-ajuda', rotulo: 'Campo', ajuda: 'Texto de ajuda', aoMudar: () => {} });
+  verdade(!c.querySelector('p.ajuda'), 'sem texto de ajuda solto na tela');
+  verdade(c.querySelector('.botao-explica') && c.querySelector('.explicacao').textContent.includes('Texto de ajuda'), 'ajuda dentro do "?"');
 });

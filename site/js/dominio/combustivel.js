@@ -7,8 +7,10 @@ export const COMBUSTIVEIS = ['Diesel S10', 'Etanol', 'Gasolina comum'];
 
 export const VEICULO_PADRAO = Object.freeze({
   categoria: 'Automóvel', combustivel: 'Gasolina comum', flex: 'Não',
-  consumo: null, consumoEtanol: null, consumoGasolina: null,
-  tanque: null, saida: 100, reserva: 15, perda: 0,
+  // Já preenchidos com valores comuns de carro na estrada (a pessoa corrige se souber os do carro dela):
+  // 10 km/L com gasolina, cerca de 70% disso com etanol, e tanque de 45 L.
+  consumo: 10, consumoEtanol: 7, consumoGasolina: 10,
+  tanque: 45, saida: 100, reserva: 15, perda: 0,
   finalPlaca: '', eixos: 3, rodagemDupla: 'Não', aluguel: 'Não', aluguelCategoria: 'Econômico', aluguelDiaria: null, aluguelTotal: null, aluguelLocadora: '', precoUltimo: null, distanciaMaxima: null, margemKm: 0,
 });
 

@@ -118,23 +118,34 @@ export function novoViajante() {
  * Lista individual já com o básico (a pessoa pode apagar ou acrescentar itens).
  * idadeAnos: idade no início da viagem (null se não souber) — crianças recebem itens a mais.
  */
-export function modeloListaIndividual(viajante, idadeAnos = null, dias = null) {
-  // Roupas já vêm com a quantidade de dias da viagem (dá para mudar); o resto fica sem quantidade.
-  const porDia = ['Roupas para os dias da viagem', 'Roupas íntimas e meias'];
-  const item = (texto) => ({ id: novoId(), texto, feito: false, quantidade: dias && porDia.includes(texto) ? String(dias) : '' });
-  const base = [
-    'Roupas para os dias da viagem', 'Roupa de dormir', 'Roupas íntimas e meias', 'Casaco ou blusa de frio', 'Calçado extra',
-    'Escova e pasta de dente', 'Sabonete, xampu e desodorante', 'Remédios de uso pessoal', 'Óculos, se usar', 'Carregador do celular',
-  ];
-  const crianca = idadeAnos !== null && idadeAnos < 12
-    ? ['Brinquedo ou livro para a viagem', 'Uma muda de roupa à mão no carro'] : [];
+// Sugestões da lista de cada pessoa (dá para excluir qualquer uma e trazer de volta depois).
+const BASE_INDIVIDUAL = [
+  'Calçado extra', 'Carregador do celular', 'Casaco ou blusa de frio', 'Escova e pasta de dente', 'Óculos de grau, se usar', 'Óculos de sol',
+  'Remédios de uso pessoal', 'Roupa de dormir', 'Roupas íntimas e meias', 'Roupas para os dias da viagem', 'Sabonete, xampu e desodorante',
+];
+// Itens que já vêm com a quantidade de dias da viagem (dá para mudar).
+export const ITENS_POR_DIA = ['Roupas para os dias da viagem', 'Roupas íntimas e meias'];
+
+/** Itens sugeridos para uma pessoa, conforme a idade no início da viagem (null se não souber). */
+export function sugestoesIndividuais(idadeAnos = null) {
+  const crianca = idadeAnos !== null && idadeAnos < 12 ? ['Brinquedo ou livro para a viagem', 'Uma muda de roupa à mão no carro'] : [];
   const bebe = idadeAnos !== null && idadeAnos < 3 ? ['Fraldas e lenços umedecidos', 'Mamadeira ou chupeta'] : [];
+  return [...BASE_INDIVIDUAL, ...crianca, ...bebe];
+}
+
+/**
+ * Lista individual já com o básico (a pessoa pode apagar ou acrescentar itens).
+ * idadeAnos: idade no início da viagem (null se não souber) — crianças recebem itens a mais.
+ */
+export function modeloListaIndividual(viajante, idadeAnos = null, dias = null) {
   return {
     id: novoId(), escopo: 'individual', viajanteId: viajante.id,
     titulo: `Lista de ${viajante.nome || 'viajante'}`,
-    itens: [...base, ...crianca, ...bebe].map(item),
+    itens: sugestoesIndividuais(idadeAnos).map((texto) => novoItemLista(texto, dias && ITENS_POR_DIA.includes(texto) ? String(dias) : '')),
   };
 }
+
+export const novoItemLista = (texto, quantidade = '') => ({ id: novoId(), texto, feito: false, quantidade });
 
 /**
  * Quem separa os itens de uma lista, conforme a resposta em "O que levar".
@@ -148,11 +159,19 @@ export function separadorDaLista(v, lista) {
   return null;
 }
 
+// Lista de todos: o que as reportagens e guias de viagem de carro mais recomendam levar para o trajeto.
+// Água e lanches mostram "1 por pessoa" na quantidade. Dá para excluir qualquer item e trazer de volta depois.
+export const TITULO_LISTA_COLETIVA = 'Para aproveitar melhor a viagem';
+export const SUGESTOES_COLETIVA = [
+  'Água', 'Álcool em gel', 'Almofada de pescoço ou travesseiro', 'Cabos e carregador veicular', 'Cobertor ou manta',
+  'Jogos e passatempos para a estrada', 'Lanches', 'Lanterna', 'Lenços umedecidos', 'Papel higiênico', 'Playlist de músicas baixada no celular',
+];
+export const ITENS_POR_PESSOA = ['Água', 'Lanches'];
+
 function modelosDeLista() {
-  const item = (texto) => ({ id: novoId(), texto, feito: false });
   return [{
-    id: novoId(), escopo: 'geral', viajanteId: null, titulo: 'Lista coletiva',
-    itens: [item('Estepe, macaco e triângulo'), item('Kit de primeiros socorros'), item('Água e lanches')],
+    id: novoId(), escopo: 'geral', viajanteId: null, titulo: TITULO_LISTA_COLETIVA,
+    itens: SUGESTOES_COLETIVA.map((texto) => novoItemLista(texto)),
   }];
 }
 

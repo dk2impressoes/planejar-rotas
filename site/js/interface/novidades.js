@@ -6,6 +6,20 @@
 // Quem já viu a nota do dia vê de novo quando entram itens novos nela (ver novidadesPendentes).
 export const NOVIDADES = [
   {
+    versao: '13.8.0',
+    data: '2026-12-02',
+    itens: [
+      '🧪 Nova tela (teste): em Configurações e ajuda, ligue "Nova tela (teste)". A viagem começa por "Para onde" e "Quando" e depois mostra o resumo: custo total, custo por pessoa, distância, tempo dirigindo e a hora de chegada. Cada assunto (caminho, veículo e combustível, paradas, pessoas, o que levar, outros gastos) abre num botão próprio e, ao concluir, você volta ao resumo. Desligando, tudo volta à tela de sempre.',
+      '🧾 Outros gastos: na nova tela, informe estacionamento, hospedagem, ingressos e passeios e outros gastos. Eles entram no custo total.',
+      '🧳 O que levar: a lista de todos agora se chama "Para aproveitar melhor a viagem", com itens que os guias de viagem de carro mais recomendam (água e lanches separados, com 1 por pessoa). A lista de cada pessoa ganhou óculos de sol. Qualquer item pode ser excluído na lixeira, até os sugeridos, e o botão "Acrescentar os itens sugeridos" traz de volta o que faltar. Os itens aparecem em ordem alfabética.',
+      '🔧 Revisão do carro: na nova tela, com veículo próprio, aparece um lembrete (não obrigatório) para conferir pneus, estepe, óleo, água, macaco e triângulo. Com carro alugado, ele não aparece.',
+      '⛽ Consumo e tanque já preenchidos nas viagens novas (10 km por litro e 45 litros). Corrija se souber os números do seu carro.',
+      '❔ Toda ajuda no "?": as explicações que ficavam escritas embaixo dos campos agora abrem no "?", que fica sempre alinhado à direita. Tocou fora, o balão some.',
+      '⚙️ Configurações e ajuda: organizadas em grupos (Aparência, Dados e conexão, Aplicativo, Ajuda e suporte, Sobre), com um "?" em cada opção. Ali também ficam "Enviar sugestão de melhoria", "Novidades da versão" e "Sobre e avisos legais".',
+      '🎨 Cores do app: escolha entre as cores atuais do site e as cores novas, em Configurações e ajuda.',
+    ],
+  },
+  {
     versao: '13.7.0',
     data: '2026-12-01',
     itens: [

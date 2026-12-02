@@ -12,6 +12,7 @@ import { online } from '../servicos/http.js';
 import { congelamentoValido } from '../dominio/congelamento.js';
 import { isoParaBr } from './datas.js';
 import { imprimirListaIndividual, seletorLugar } from './telas.js';
+import { totalOutrosGastos } from './painel.js';
 
 // Aviso curto dos Termos de Uso (topo do roteiro, impressão e exportação).
 import { AVISO_CURTO_TERMOS } from './termos.js';
@@ -137,8 +138,8 @@ function blocoRotas(ctx, r) {
       filhos.push(el('details', { class: 'nao-imprimir', open: x.origem === 'manual' ? true : null },
         el('summary', {}, 'Informar distância e tempo manualmente'),
         ...man.map((m, i) => el('div', { class: 'linha' },
-          campo({ id: `man.${s}.${i}.km`, rotulo: `Trecho ${i + 1}: distância (km)`, tipo: 'number', valor: m.km, aoMudar: (val) => ctx.alterar((vv) => { vv.manual[s] = man.map((q) => ({ ...q })); vv.manual[s][i].km = val; }) }),
-          campo({ id: `man.${s}.${i}.h`, rotulo: `Trecho ${i + 1}: tempo (horas)`, tipo: 'number', valor: m.horas, aoMudar: (val) => ctx.alterar((vv) => { vv.manual[s] = man.map((q) => ({ ...q })); vv.manual[s][i].horas = val; }) }))),
+          campo({ id: `man.${s}.${i}.km`, rotulo: `Trecho ${i + 1}: distância (km)`, ajuda: 'Quantos quilômetros tem este trecho. Use quando o caminho não puder ser calculado.', tipo: 'number', valor: m.km, aoMudar: (val) => ctx.alterar((vv) => { vv.manual[s] = man.map((q) => ({ ...q })); vv.manual[s][i].km = val; }) }),
+          campo({ id: `man.${s}.${i}.h`, rotulo: `Trecho ${i + 1}: tempo (horas)`, ajuda: 'Quanto tempo leva para dirigir este trecho, em horas. Exemplo: 1,5 é uma hora e meia.', tipo: 'number', valor: m.horas, aoMudar: (val) => ctx.alterar((vv) => { vv.manual[s] = man.map((q) => ({ ...q })); vv.manual[s][i].horas = val; }) }))),
         botao('Usar valores manuais', () => ctx.render(), { classe: 'secundario' })));
     }
     return el('div', { class: 'cartao-caminho' }, ...filhos);
@@ -270,7 +271,7 @@ function formAbasteci(ctx, onde, fechar, sugestao, salvo = null) {
   return el('div', { class: 'form-abasteci nao-imprimir' },
     onde?.lugar?.rotulo ? el('p', {}, 'Local do abastecimento: ' + onde.lugar.rotulo) : null,
     campoLitros,
-    campo({ id: `${id}-c`, rotulo: 'Completei o tanque (não sei os litros)', tipo: 'checkbox', valor: completou, aoMudar: (x) => { completou = x; campoLitros.hidden = x; } }),
+    campo({ id: `${id}-c`, rotulo: 'Completei o tanque (não sei os litros)', ajuda: 'Marque se encheu o tanque e não sabe quantos litros entraram. O app considera o tanque cheio.', tipo: 'checkbox', valor: completou, aoMudar: (x) => { completou = x; campoLitros.hidden = x; } }),
     campo({
       id: `${id}-p`, rotulo: temAuto ? 'Preço do litro (R$) — já preenchido' : 'Preço do litro (R$)',
       tipo: 'dinheiro', valor: preco,
@@ -376,13 +377,13 @@ function escolherLocalAbastecimento(ctx, r, sentidoInicial, localAnterior, rotul
       : 'O abastecimento ficará no ponto mais próximo do trajeto, a aproximadamente ' + km(ponto.distanciaM / 1000) + ' do endereço escolhido.';
   };
   const mostrarBusca = () => area.replaceChildren(seletorLugar({
-    id: 'novo-local-abast', rotulo: 'Novo endereço ou nome do posto', valor: local, ctx,
+    id: 'novo-local-abast', rotulo: 'Novo endereço ou nome do posto', valor: local, ctx, explicacao: 'Digite o endereço ou o nome do posto onde abasteceu e toque no resultado certo.',
     aoEscolher: (resultado) => { local = resultado; conferir(); mostrarBusca(); },
   }));
   const janela = el('dialog', { class: 'aviso-versao nao-imprimir', 'aria-labelledby': 'titulo-local-abast' },
     el('h2', { id: 'titulo-local-abast' }, 'Editar localização do abastecimento'),
     localAnterior ? el('p', {}, 'Local atual: ' + localAnterior) : null,
-    campo({ id: 'sentido-local-abast', rotulo: 'Sentido da viagem', tipo: 'select', lista: ['Ida', 'Volta'],
+    campo({ id: 'sentido-local-abast', rotulo: 'Sentido da viagem', ajuda: 'Escolha se o abastecimento foi na ida ou na volta.', tipo: 'select', lista: ['Ida', 'Volta'],
       valor: sentido === 'volta' ? 'Volta' : 'Ida', aoMudar: (valor) => {
         sentido = valor === 'Volta' ? 'volta' : 'ida';
         conferir();
@@ -749,7 +750,8 @@ function resumoSimples(ctx, r) {
           : r.aluguel.origem === 'cotada'
           ? 'Com a diária que você cotou. Proteções, taxas e motorista adicional podem somar.'
           : `Diária típica da categoria ${r.aluguel.categoria} pesquisada em ${isoParaBr(r.aluguel.consultado_em)}; pode ficar entre ${reais(r.aluguel.faixa.min)} e ${reais(r.aluguel.faixa.max)}. Cote na locadora com a sua conta e informe o valor total no passo do veículo.`))] : null,
-      !simples && alimentacao.length ? [el('dt', {}, 'Alimentação nas paradas'), el('dd', {}, reais(alimentacao.reduce((total, valor) => total + valor, 0)))] : null),
+      !simples && alimentacao.length ? [el('dt', {}, 'Alimentação nas paradas'), el('dd', {}, reais(alimentacao.reduce((total, valor) => total + valor, 0)))] : null,
+      totalOutrosGastos(v) ? [el('dt', {}, '🧾 Outros gastos'), el('dd', {}, reais(totalOutrosGastos(v)))] : null),
     el('p', { class: 'ajuda' }, 'Valores aproximados, sem trânsito em tempo real. Confira as regras e os preços antes de sair.'));
 }
 

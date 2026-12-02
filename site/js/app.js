@@ -1,8 +1,9 @@
 // © 2026 Grupo DK² — Planejar Rotas com Checklist. Forjada para programar o futuro.
 // Controlador do app: primeira abertura, assistente, rotas, preparação e menu.
-import { el, botao, limpar, rotularTabelas, escrever, anunciar, selo, campo, recolhido } from './interface/dom.js';
+import { el, botao, limpar, rotularTabelas, escrever, anunciar, selo, campo, recolhido, explicar } from './interface/dom.js';
+import { vistaPainel, vistaOutrosGastos } from './interface/painel.js';
 import { isoParaBr } from './interface/datas.js';
-import { tela1, tela2, telaCarro, telaParadas, tela5 } from './interface/telas.js';
+import { tela1, tela2, telaCarro, telaParadas, tela5, criarListasQueFaltam } from './interface/telas.js';
 import { tela6, AVISO_CURTO } from './interface/revisao.js';
 import { vistaComparacao } from './interface/comparacao.js';
 import { abrir, obter, gravar, listar, remover, meta, migrar, transacao, copiaDeSeguranca, apagarTudo } from './armazenamento/db.js';
@@ -10,7 +11,7 @@ import { exportar, conferirImportacao, AVISO_EXPORTACAO } from './armazenamento/
 import { atualizarBases, carregarBases } from './servicos/bases.js';
 import { calcularRota, alternativasDoTrecho } from './servicos/roteador.js';
 import { configurarLimites, online } from './servicos/http.js';
-import { novaViagem, validarTela, registrarAlteracao, chaveRota, pontosDaRota, novoId, viagemConcluida, MODO, ehSimples, telasDoModo, telaPermitida } from './dominio/viagem.js';
+import { novaViagem, validarTela, registrarAlteracao, chaveRota, pontosDaRota, novoId, viagemConcluida, MODO, ehSimples, telasDoModo, telaPermitida, TELA } from './dominio/viagem.js';
 import { localizarNaRota } from './dominio/geo.js';
 import { reverso } from './servicos/buscador.js';
 import { calcularViagem, validarPrecos, precoAutomatico } from './dominio/calculo.js';
@@ -29,11 +30,12 @@ import { FAIXAS } from './dominio/documentos.js';
 import { sugestoesAtivas, abrirSugestao } from './interface/sugestoes.js';
 export { VERSAO_TERMOS };
 const TITULOS = ['Quando você vai viajar?', 'De onde sai e para onde vai?', 'Sobre o veículo', 'Vai parar no caminho?', 'Quem vai viajar?', 'Resumo da viagem'];
+const TITULOS_NOVA = ['Quando vai e volta?', 'Para onde você vai?', 'Veículo e combustível', 'Paradas', 'Pessoas e o que levar', 'Resumo completo'];
 const TELAS = [tela1, tela2, telaCarro, telaParadas, tela5, tela6]; // ordem = TELA em dominio/viagem.js
 
 const estado = {
   vista: 'carregando', viagem: null, bases: null, basesConferidas: false, tentou: {},
-  parteTela5: 'pessoas', pessoasSalvas: [], editandoDoResumo: null, estadoRota: {}, controleRota: null, inventario: null, estadoPreparo: null, importacao: null, mensagem: '',
+  parteTela5: 'pessoas', pessoasSalvas: [], novaTela: false, tema: 'site', resumoCompleto: false, listaAberta: null, editandoDoResumo: null, estadoRota: {}, controleRota: null, inventario: null, estadoPreparo: null, importacao: null, mensagem: '',
 };
 const principal = () => document.getElementById('principal');
 
@@ -444,7 +446,7 @@ function abrirCompartilhamento(v) {
 
 // ---------- Escolha do modo, a cada viagem nova ----------
 function vistaEscolherModo() {
-  const comecar = async (modo) => { await novaViagemAtual(modo); abrirAssistente(1); };
+  const comecar = async (modo) => { await novaViagemAtual(modo); abrirAssistente(estado.novaTela ? TELA.LUGARES : TELA.QUANDO); };
   return el('div', { class: 'estreito' },
     ...cabecalho('Como você quer planejar esta viagem?', 'A escolha vale para esta viagem e não muda depois. Para usar o outro jeito, comece outra viagem.'),
     el('div', { class: 'cartao' },
@@ -468,10 +470,10 @@ function vistaPessoas() {
     const erro = el('p', { class: 'erro', role: 'alert', hidden: true });
     return el('li', { class: 'cartao pessoa-aberta' },
       el('h3', {}, p ? `Editar ${p.nome}` : 'Nova pessoa'),
-      campo({ id: 'ps.nome', rotulo: 'Nome ou apelido', valor: rasc.nome, attrs: { maxlength: 80, autocomplete: 'off' }, aoMudar: (x) => { rasc.nome = x; } }),
+      campo({ id: 'ps.nome', rotulo: 'Nome ou apelido', ajuda: 'Como você quer chamar essa pessoa no app.', valor: rasc.nome, attrs: { maxlength: 80, autocomplete: 'off' }, aoMudar: (x) => { rasc.nome = x; } }),
       campo({ id: 'ps.nasc', rotulo: 'Data de nascimento (opcional)', tipo: 'data', passado: true, valor: rasc.nascimento, ajuda: 'Serve para saber quais documentos e cadeirinha levar. Fica só neste aparelho.', aoMudar: (x) => { rasc.nascimento = x; } }),
-      campo({ id: 'ps.faixa', rotulo: 'Ou a idade aproximada', tipo: 'select', lista: FAIXAS, valor: rasc.faixa, aoMudar: (x) => { rasc.faixa = x; } }),
-      campo({ id: 'ps.condutor', rotulo: '🚗 Costuma dirigir', tipo: 'checkbox', valor: rasc.condutor, aoMudar: (x) => { rasc.condutor = x; } }),
+      campo({ id: 'ps.faixa', rotulo: 'Ou a idade aproximada', ajuda: 'Se não quiser informar a data, escolha a faixa de idade. Ela define os documentos.', tipo: 'select', lista: FAIXAS, valor: rasc.faixa, aoMudar: (x) => { rasc.faixa = x; } }),
+      campo({ id: 'ps.condutor', rotulo: '🚗 Costuma dirigir', ajuda: 'Quem dirige precisa levar CNH válida e o documento do carro (CRLV).', tipo: 'checkbox', valor: rasc.condutor, aoMudar: (x) => { rasc.condutor = x; } }),
       erro,
       el('div', { class: 'acoes' },
         botao('✔ Salvar', () => {
@@ -539,13 +541,14 @@ function vistaTermos() {
       el('li', {}, '🚗 Não use o celular enquanto dirige: deixe os ajustes para um passageiro ou para quando o carro estiver parado.')),
     recolhido('r-termos-completo', `Ler os Termos de Uso completos (versão ${VERSAO_TERMOS}, de ${isoParaBr(DATA_TERMOS)})`, textoJuridico(TERMOS)),
     recolhido('r-privacidade', 'Ler o Aviso de Privacidade', textoJuridico(PRIVACIDADE)),
-    campo({ id: 'aceite', tipo: 'checkbox', rotulo: 'Li e aceito os Termos de Uso e o Aviso de Privacidade', valor: false, aoMudar: (x) => { marcado = x; continuar.disabled = !x; } }),
+    campo({ id: 'aceite', tipo: 'checkbox', ajuda: 'Marque para confirmar que leu o resumo acima. Os textos completos estão nos itens que abrem com um toque.', rotulo: 'Li e aceito os Termos de Uso e o Aviso de Privacidade', valor: false, aoMudar: (x) => { marcado = x; continuar.disabled = !x; } }),
     continuar);
 }
 
 function vistaModo() {
   const escolher = async (modo) => {
     await meta('modo', modo);
+    estado.modoAtual = modo;
     if (modo === 'offline') {
       if (!online()) { estado.mensagem = 'Preparar offline exige internet. Sem conexão agora: você pode ver os dados já salvos e preparar depois.'; estado.vista = 'inicio'; render(); return; }
       if (!estado.viagem) await novaViagemAtual();
@@ -646,6 +649,8 @@ function vistaAssistente() {
       r.escolhida = i;
     }, { render: true }),
     pessoasSalvas: estado.pessoasSalvas,
+    novaTela: estado.novaTela, listaAberta: estado.listaAberta,
+    abrirLista: (id) => { estado.listaAberta = id; render({ foco: 't-listas' }); },
     ignorarRodizio: (assinatura) => {
       alterar((vv) => { if (assinatura) vv.rodizioIgnorado = assinatura; else delete vv.rodizioIgnorado; }, { render: true });
       anunciar(assinatura ? 'Aviso de rodízio ignorado nesta viagem.' : 'Aviso de rodízio mostrado de novo.');
@@ -705,13 +710,15 @@ function vistaAssistente() {
     }
   }
   const conteudo = TELAS[n - 1](ctx);
-  const passos = telasDoModo(v);
+  // Nova tela: a viagem nova começa por "Para onde" e "Quando"; o resto abre pelos botões do resumo.
+  const passos = estado.novaTela ? [TELA.LUGARES, TELA.QUANDO, TELA.RESUMO] : telasDoModo(v);
   const passo = passos.indexOf(n);
   const proxima = passos[passo + 1];
   const editando = n < 6 && estado.editandoDoResumo === v.id;
-  const nav = editando
+  const listaAberta = estado.novaTela && n === TELA.PESSOAS && estado.parteTela5 === 'listas' && v.listas.some((l) => l.id === estado.listaAberta);
+  const nav = listaAberta ? null : editando
     ? el('div', { class: 'navegacao nao-imprimir' },
-      botao('✔ Concluir edição e voltar ao resumo', () => avancar(v.escolhaLista || 'usada', true), { classe: 'largo' }))
+      botao(estado.novaTela ? '✔ Concluir e voltar ao resumo' : '✔ Concluir edição e voltar ao resumo', () => avancar(v.escolhaLista || 'usada', true), { classe: 'largo' }))
     : el('div', { class: 'navegacao nao-imprimir' },
       passo > 0 ? botao('← Voltar', () => abrirAssistente(passos[passo - 1]), { classe: 'secundario' }) : null,
       n === 5 && estado.parteTela5 === 'listas' ? botao('Ignorar a lista e continuar', () => avancar('ignorada'), { classe: 'secundario' }) : null,
@@ -739,15 +746,50 @@ function vistaAssistente() {
     abrirAssistente(voltarAoResumo ? 6 : proxima);
   }
   // Depois de uma tentativa de avançar, os erros são refeitos quando um campo perde o foco.
+  const contaPassos = estado.novaTela ? 2 : passos.length;
+  const mostrarPassos = !(estado.novaTela && (editando || n === 6));
   const raiz = el('div', {},
-    el('p', { class: 'progresso nao-imprimir' }, `Passo ${passo + 1} de ${passos.length}${ehSimples(v) ? ' · só percurso e pedágio' : ''}`),
-    el('progress', { max: passos.length, value: passo + 1, class: 'nao-imprimir', 'aria-label': `Passo ${passo + 1} de ${passos.length}` }),
-    ...cabecalho(TITULOS[n - 1]),
+    estado.novaTela && n === 6 ? botao('← Voltar ao resumo', () => { estado.resumoCompleto = false; abrirAssistente(6); }, { classe: 'secundario pequeno nao-imprimir' }) : null,
+    mostrarPassos ? el('p', { class: 'progresso nao-imprimir' }, `Passo ${passo + 1} de ${contaPassos}${ehSimples(v) ? ' · só percurso e pedágio' : ''}`) : null,
+    mostrarPassos ? el('progress', { max: contaPassos, value: passo + 1, class: 'nao-imprimir', 'aria-label': `Passo ${passo + 1} de ${contaPassos}` }) : null,
+    ...cabecalho(estado.novaTela ? (TITULOS_NOVA[n - 1] || TITULOS[n - 1]) : TITULOS[n - 1]),
     estado.somenteVer ? avisoSomenteVer() : null,
-    editando ? el('p', { class: 'destaque-mini nao-imprimir', role: 'status' }, '✏️ Você está editando. Ao terminar, toque em "Concluir edição" para voltar ao resumo.') : null,
+    editando && !estado.novaTela ? el('p', { class: 'destaque-mini nao-imprimir', role: 'status' }, '✏️ Você está editando. Ao terminar, toque em "Concluir edição" para voltar ao resumo.') : null,
     conteudo, nav);
   if (tentou) raiz.addEventListener('change', () => render());
   return raiz;
+}
+
+// ---------- Nova tela (teste): resumo com um botão para cada assunto ----------
+function vistaPainelApp() {
+  const v = estado.viagem;
+  const bases = basesDaViagem(v, estado.bases);
+  let resultado = null;
+  try { resultado = calcularViagem(v, bases); } catch { /* sem caminho ainda: os números aparecem depois */ }
+  const painel = vistaPainel({
+    v, bases, resultado, calculando: estado.estadoRota.calculando,
+    abrirTela: (t, parte) => {
+      estado.editandoDoResumo = v.id;
+      if (t === TELA.PESSOAS && parte === 'listas') alterar((vv) => criarListasQueFaltam(vv));
+      abrirAssistente(t, { parte });
+    },
+    abrirOutros: () => { estado.vista = 'outros'; render({ trocaDeTela: true }); },
+    abrirResumoCompleto: () => { estado.resumoCompleto = true; abrirAssistente(6); },
+    compartilhar: () => abrirCompartilhamento(v),
+    imprimir: () => { estado.resumoCompleto = true; abrirAssistente(6); setTimeout(() => window.print(), 400); },
+    preparar: () => { estado.vista = 'preparacao'; render(); iniciarPreparacao(); },
+    minhasViagens: () => { estado.vista = 'inicio'; render({ trocaDeTela: true }); },
+    dispensarRevisao: () => alterar((vv) => { vv.lembreteRevisaoVisto = true; }, { render: true }),
+  });
+  return estado.somenteVer ? el('div', {}, avisoSomenteVer(), painel) : painel;
+}
+
+function vistaNovidadesVer() {
+  return el('div', { class: 'estreito' },
+    ...cabecalho('Novidades da versão', `Versão ${NOVIDADES[0].versao} (${isoParaBr(NOVIDADES[0].data)}).`),
+    voltarConfiguracoes(),
+    listaNovidades(NOVIDADES[0]),
+    recolhido('s-novidades-antigas', 'Versões anteriores', ...NOVIDADES.slice(1).flatMap((n) => [el('h3', {}, `Versão ${n.versao} (${isoParaBr(n.data)})`), listaNovidades(n)])));
 }
 
 function vistaPreparacao() {
@@ -868,6 +910,7 @@ async function vistaBaixar() {
 function vistaSobre() {
   return el('div', { class: 'estreito' },
     ...cabecalho('Sobre e avisos legais', `Versão ${VERSAO_APP} · Termos ${VERSAO_TERMOS} (${isoParaBr(DATA_TERMOS)})`),
+    voltarConfiguracoes(),
     el('p', {}, AVISO_CURTO),
     sugestoesAtivas() ? el('p', {}, botao('💡 Enviar sugestão de melhoria', () => abrirSugestao(VERSAO_APP), { classe: 'secundario' })) : null,
     recolhido('s-novidades', 'Novidades das versões', ...NOVIDADES.flatMap((n) => [el('h3', {}, `Versão ${n.versao} (${isoParaBr(n.data)})`), listaNovidades(n)])),
@@ -919,11 +962,13 @@ async function novaViagemAtual(modo = MODO.COMPLETO) {
   await meta('viagemAtual', estado.viagem.id);
 }
 
-function abrirAssistente(tela) {
+function abrirAssistente(tela, { parte } = {}) {
   tela = telaPermitida(estado.viagem, tela); // no modo simples, telas de paradas e pessoas não existem
   if (tela === 6) estado.editandoDoResumo = null;
-  if (tela === 5) estado.parteTela5 = 'pessoas';
-  estado.vista = 'assistente';
+  if (tela === 5) { estado.parteTela5 = parte || 'pessoas'; estado.listaAberta = null; }
+  // Nova tela: veículo, paradas e pessoas só abrem pelos botões do resumo, e voltam para ele ao concluir.
+  if (estado.novaTela && tela >= 3 && tela <= 5) estado.editandoDoResumo = estado.viagem.id;
+  estado.vista = estado.novaTela && tela === 6 && !estado.resumoCompleto ? 'painel' : 'assistente';
   estado.viagem.tela = tela;
   if (estado.viagem.viajantes?.some((p) => p.condutor && podeDirigirNaSaida(p, estado.viagem.datas?.ida?.data) === false)) {
     registrarAlteracao(estado.viagem);
@@ -939,7 +984,7 @@ function abrirAssistente(tela) {
 let renderizando = Promise.resolve();
 function render({ foco, trocaDeTela } = {}) {
   // Saiu da viagem recebida sem salvar: ela é descartada e volta a viagem que estava aberta.
-  if (estado.somenteVer && estado.vista !== 'assistente') fecharVisualizacao();
+  if (estado.somenteVer && !['assistente', 'painel', 'outros'].includes(estado.vista)) fecharVisualizacao();
   renderizando = renderizando.then(async () => {
     const ativo = foco || document.activeElement?.id;
     const m = principal();
@@ -951,6 +996,9 @@ function render({ foco, trocaDeTela } = {}) {
       case 'modo': conteudo = vistaModo(); break;
       case 'inicio': conteudo = await vistaInicio(); break;
       case 'assistente': conteudo = vistaAssistente(); break;
+      case 'painel': conteudo = vistaPainelApp(); break;
+      case 'outros': conteudo = vistaOutrosGastos({ v: estado.viagem, alterar, voltar: () => abrirAssistente(6) }); break;
+      case 'novidades-ver': conteudo = vistaNovidadesVer(); break;
       case 'preparacao': conteudo = vistaPreparacao(); break;
       case 'configuracoes': conteudo = vistaConfiguracoes(); break;
       case 'importacao-direta': conteudo = vistaImportacaoDireta(); break;
@@ -979,30 +1027,79 @@ const ITENS_MENU = [
   ['Minhas viagens', () => { estado.vista = 'inicio'; estado.mensagem = ''; }],
   ['Preparar para viagem', () => { if (!estado.viagem) { estado.vista = 'inicio'; estado.mensagem = 'Abra uma viagem primeiro.'; return; } estado.vista = 'preparacao'; setTimeout(iniciarPreparacao); }],
   ['Pessoas salvas', () => { estado.vista = 'pessoas'; }],
-  ['Configurações', () => { estado.vista = 'configuracoes'; }],
   ['Histórico Gastos de Viagens', () => { estado.vista = 'comparar'; }],
-  ['Sobre e avisos legais', () => { estado.vista = 'sobre'; }],
-  ...(sugestoesAtivas() ? [['💡 Enviar sugestão de melhoria', () => { abrirSugestao(VERSAO_APP); return true; }]] : []),
+  ['Configurações e ajuda', () => { estado.vista = 'configuracoes'; }],
 ];
 const executarItemMenu = (acao) => { if (!acao()) render({ trocaDeTela: true }); };
 
-const ITENS_CONFIGURACOES = [
-  ['Guia', () => { estado.vista = 'guia'; estado.avisoGuia = ''; }],
-  ['Modo online / offline', () => { estado.modoPelasConfiguracoes = true; estado.vista = 'modo'; }],
-  ['Instalar aplicativo', () => { estado.vista = 'baixar'; }],
-  ['Verificar atualização', () => { estado.vista = 'verificar'; render({ trocaDeTela: true }); verificarAtualizacoes(); return true; }],
-  ['Salvar, Importar ou Restaurar', () => { estado.vista = 'dados'; }],
-];
+// Cores do app: as atuais do site ou as novas, neutras (acompanham o modo claro ou escuro do aparelho).
+function aplicarTema(tema) {
+  estado.tema = tema === 'novo' ? 'novo' : 'site';
+  if (estado.tema === 'novo') document.documentElement.dataset.tema = 'novo';
+  else delete document.documentElement.dataset.tema;
+}
+
+// Configurações e ajuda: grupos com título, como na maioria dos aplicativos. Toda explicação fica no "?".
+function grupoConfig(titulo, linhas) {
+  return el('section', { class: 'config-grupo', 'aria-label': titulo },
+    el('h2', { class: 'config-titulo' }, titulo),
+    el('div', { class: 'config-caixa' }, ...linhas.flat()));
+}
+function linhaConfig({ id, icone, texto, valor, chave, ajuda, acao }) {
+  const [bt, painel] = explicar(id, texto, ajuda);
+  const principal = botao('', acao, { classe: 'config-linha', rotuloAcessivel: chave === undefined ? texto : `${texto}: ${chave ? 'ligado' : 'desligado'}` });
+  principal.id = id;
+  if (chave !== undefined) principal.setAttribute('role', 'switch'), principal.setAttribute('aria-checked', String(chave));
+  principal.replaceChildren(...[el('span', { class: 'config-icone', 'aria-hidden': 'true' }, icone), el('span', { class: 'config-texto' }, texto),
+    valor ? el('span', { class: 'config-valor' }, valor) : null,
+    chave !== undefined ? el('span', { class: `chave${chave ? ' ligada' : ''}`, 'aria-hidden': 'true' }) : el('span', { class: 'config-seta', 'aria-hidden': 'true' }, '›')].filter(Boolean));
+  return [el('div', { class: 'config-item' }, principal, bt), painel];
+}
+const irPara = (vista, extra) => () => { extra?.(); estado.vista = vista; render({ trocaDeTela: true }); };
 
 function vistaConfiguracoes() {
+  const modo = estado.modoAtual === 'offline' ? 'Preparar sem internet' : 'Com internet';
   return el('div', { class: 'estreito' },
-    ...cabecalho('Configurações'),
-    el('ul', { class: 'menu-tela lista-simples' }, ...ITENS_CONFIGURACOES.map(([texto, acao]) =>
-      el('li', {}, botao(texto, () => executarItemMenu(acao), { classe: 'secundario largo' })))));
+    ...cabecalho('Configurações e ajuda'),
+    grupoConfig('Aparência', [
+      linhaConfig({ id: 'cfg-cores', icone: '🎨', texto: 'Cores do app', valor: estado.tema === 'novo' ? 'Novas' : 'Atuais do site',
+        ajuda: 'Troca as cores do app. "Atuais do site" é o verde de sempre; "Novas" são neutras e acompanham o modo claro ou escuro do aparelho.',
+        acao: async () => { aplicarTema(estado.tema === 'novo' ? 'site' : 'novo'); await meta('tema', estado.tema); render({ foco: 'cfg-cores' }); } }),
+      linhaConfig({ id: 'cfg-nova', icone: '🧪', texto: 'Nova tela (teste)', chave: estado.novaTela,
+        ajuda: 'Liga o novo jeito de usar: o resumo da viagem em cima e um botão para cada assunto, cada um na sua tela. Desligando, volta para a tela de sempre, sem perder nada.',
+        acao: async () => { estado.novaTela = !estado.novaTela; estado.resumoCompleto = false; await meta('novaTela', estado.novaTela); render({ foco: 'cfg-nova' }); anunciar(estado.novaTela ? 'Nova tela ligada.' : 'Nova tela desligada: o app volta para a tela de sempre.'); } }),
+    ]),
+    grupoConfig('Dados e conexão', [
+      linhaConfig({ id: 'cfg-modo', icone: '📶', texto: 'Modo online / offline', valor: modo,
+        ajuda: 'Diz se você vai ter internet durante a viagem. Sem internet, o app guarda o roteiro no aparelho antes de sair.',
+        acao: irPara('modo', () => { estado.modoPelasConfiguracoes = true; }) }),
+      linhaConfig({ id: 'cfg-dados', icone: '💾', texto: 'Salvar, importar ou restaurar',
+        ajuda: 'Faz uma cópia de segurança das suas viagens em arquivo, traz de volta uma cópia salva ou apaga os dados do aparelho.', acao: irPara('dados') }),
+    ]),
+    grupoConfig('Aplicativo', [
+      linhaConfig({ id: 'cfg-instalar', icone: '📲', texto: 'Instalar aplicativo',
+        ajuda: 'Coloca o app na tela inicial do celular ou no computador, como um aplicativo comum.', acao: irPara('baixar') }),
+      linhaConfig({ id: 'cfg-verificar', icone: '🔄', texto: 'Verificar atualização', valor: VERSAO_APP,
+        ajuda: 'Procura uma versão nova do app e os dados mais recentes (preços, pedágios, feriados). O número ao lado é a versão que você está usando.',
+        acao: () => { estado.vista = 'verificar'; render({ trocaDeTela: true }); verificarAtualizacoes(); } }),
+    ]),
+    grupoConfig('Ajuda e suporte', [
+      sugestoesAtivas() ? linhaConfig({ id: 'cfg-sugestao', icone: '💡', texto: 'Enviar sugestão de melhoria',
+        ajuda: 'Abre o e-mail para mandar uma ideia de melhoria para a DK² Impressões 3D.', acao: () => abrirSugestao(VERSAO_APP) }) : [],
+      linhaConfig({ id: 'cfg-guia', icone: '📖', texto: 'Guia',
+        ajuda: 'Lugares para dormir, passear e comprar no caminho da viagem (em desenvolvimento).', acao: irPara('guia', () => { estado.avisoGuia = ''; }) }),
+      linhaConfig({ id: 'cfg-novidades', icone: '✨', texto: 'Novidades da versão',
+        ajuda: 'Mostra de novo as notas do que mudou na última atualização do app.', acao: irPara('novidades-ver') }),
+    ]),
+    grupoConfig('Sobre', [
+      linhaConfig({ id: 'cfg-sobre', icone: 'ℹ️', texto: 'Sobre e avisos legais',
+        ajuda: 'Fontes dos dados, créditos, Termos de Uso, Aviso de Privacidade e avisos de responsabilidade.', acao: irPara('sobre') }),
+    ]),
+    el('p', { class: 'config-versao' }, `Planejar Rotas com Checklist · versão ${VERSAO_APP}`));
 }
 
 function voltarConfiguracoes() {
-  return botao('← Configurações', () => {
+  return botao('← Configurações e ajuda', () => {
     estado.vista = 'configuracoes';
     render({ trocaDeTela: true });
   }, { classe: 'secundario' });
@@ -1237,6 +1334,9 @@ async function iniciar() {
   }
   if (!(await meta('primeiroUso'))) await meta('primeiroUso', new Date().toISOString());
   estado.pessoasSalvas = (await meta('pessoasSalvas')) || [];
+  estado.novaTela = (await meta('novaTela')) === true;
+  estado.modoAtual = await meta('modo');
+  aplicarTema(await meta('tema'));
   await iniciarBases();
   const idAtual = await meta('viagemAtual');
   if (idAtual) estado.viagem = (await obter('viagens', idAtual)) || null;

@@ -100,6 +100,12 @@ export function explicar(id, rotulo, texto) {
   return [b, painel];
 }
 
+/** Texto do balão "?": a explicação do campo mais a ajuda que antes ficava escrita embaixo dele. */
+export function juntarAjuda(explicacao, ajuda) {
+  const partes = [].concat(explicacao || [], ajuda ? [ajuda] : []);
+  return partes.length ? partes : null;
+}
+
 // Explicação aberta ("?"): tocar ou clicar em qualquer outro lugar fecha. Esc também fecha.
 let vigiandoCliqueFora = false;
 function fecharExplicacoes(alvo) {
@@ -125,9 +131,10 @@ function vigiarCliqueFora() {
 export function campo({ rotulo, tipo = 'text', valor = '', aoMudar, erro, ajuda, attrs = {}, lista, id = novoIdDom('f'), passado = false, explicacao, casasDecimais = 3 }) {
   if (tipo === 'data' || tipo === 'hora') return campoDataHora({ rotulo, tipo, valor, aoMudar, erro, ajuda, id, passado, explicacao });
   if (tipo === 'dinheiro') ajuda = [ajuda, 'Digite só os números: os centavos se completam sozinhos (629 vira 6,29).'].filter(Boolean).join(' ');
-  const [btExplica, painelExplica] = explicar(id, rotulo, explicacao);
-  const idErro = `${id}-erro`, idAjuda = `${id}-ajuda`;
-  const descr = [ajuda ? idAjuda : null, erro ? idErro : null].filter(Boolean).join(' ') || null;
+  // Toda ajuda fica no balão "?": a tela mostra só o rótulo e o campo.
+  const [btExplica, painelExplica] = explicar(id, rotulo, juntarAjuda(explicacao, ajuda));
+  const idErro = `${id}-erro`;
+  const descr = erro ? idErro : null;
   let entrada;
   const comum = { id, 'aria-describedby': descr, 'aria-invalid': erro ? 'true' : null, ...attrs };
   if (tipo === 'select') {
@@ -139,7 +146,6 @@ export function campo({ rotulo, tipo = 'text', valor = '', aoMudar, erro, ajuda,
     entrada = el('input', { ...comum, type: 'checkbox', checked: !!valor });
     entrada.addEventListener('change', () => aoMudar(entrada.checked));
     return el('div', { class: 'campo campo-check' }, entrada, el('label', { for: id }, rotulo), btExplica, painelExplica,
-      ajuda ? el('p', { class: 'ajuda', id: idAjuda }, ajuda) : null,
       erro ? el('p', { class: 'erro', id: idErro, role: 'alert' }, `✖ ${erro}`) : null);
   } else {
     const monetario = tipo === 'dinheiro';
@@ -152,7 +158,6 @@ export function campo({ rotulo, tipo = 'text', valor = '', aoMudar, erro, ajuda,
     else entrada.addEventListener('input', () => aoMudar(numerico ? lerNumero(entrada.value) : entrada.value));
   }
   return el('div', { class: 'campo' }, el('div', { class: 'rotulo-linha' }, el('label', { for: id }, rotulo), btExplica), painelExplica,
-    ajuda ? el('p', { class: 'ajuda', id: idAjuda }, ajuda) : null,
     entrada,
     erro ? el('p', { class: 'erro', id: idErro, role: 'alert' }, `✖ ${erro}`) : null);
 }
@@ -165,9 +170,10 @@ const digitados = new Map();
  * Guarda AAAA-MM-DD ou HH:MM; texto inválido não é salvo como valor e mostra o erro ao lado.
  */
 function campoDataHora({ rotulo, tipo, valor, aoMudar, erro, ajuda, id, passado, explicacao }) {
-  const [btExplica, painelExplica] = explicar(id, rotulo, explicacao);
   const ehData = tipo === 'data';
-  const idErro = `${id}-erro`, idAjuda = `${id}-ajuda`, idEco = `${id}-eco`;
+  const formato = ehData ? `Digite ${EXEMPLO_DATA}.` : `Digite ${EXEMPLO_HORA}.`;
+  const [btExplica, painelExplica] = explicar(id, rotulo, juntarAjuda(explicacao, ajuda || formato));
+  const idErro = `${id}-erro`, idEco = `${id}-eco`;
   const ler = (t) => (ehData ? interpretarData(t, { passado }) : interpretarHora(t));
   const formatado = ehData ? isoParaBr(valor) : (valor || '');
   const rascunho = digitados.get(id);
@@ -178,7 +184,7 @@ function campoDataHora({ rotulo, tipo, valor, aoMudar, erro, ajuda, id, passado,
   const entrada = el('input', {
     id, type: 'text', value: texto, autocomplete: 'off', inputmode: 'numeric', enterkeyhint: 'next',
     placeholder: ehData ? 'dd/mm/aaaa' : 'hh:mm', maxlength: ehData ? 10 : 5,
-    'aria-describedby': [idAjuda, idEco, idErro].join(' '),
+    'aria-describedby': [idEco, idErro].join(' '),
   });
   const mostrarErro = (msg) => {
     erroLocal.hidden = !msg;
@@ -240,7 +246,6 @@ function campoDataHora({ rotulo, tipo, valor, aoMudar, erro, ajuda, id, passado,
 
   return el('div', { class: 'campo' },
     el('div', { class: 'rotulo-linha' }, el('label', { for: id }, rotulo), btExplica), painelExplica,
-    el('p', { class: 'ajuda', id: idAjuda }, ajuda || (ehData ? `Digite ${EXEMPLO_DATA}.` : `Digite ${EXEMPLO_HORA}.`)),
     el('div', { class: 'linha-busca' }, entrada, abrir, seletor),
     eco, erroLocal);
 }
@@ -251,10 +256,9 @@ function campoDataHora({ rotulo, tipo, valor, aoMudar, erro, ajuda, id, passado,
  */
 export function escolha({ id, rotulo, opcoes, valor, aoMudar, erro, ajuda, explicacao }) {
   const idErro = `${id}-erro`;
-  const [btExplica, painelExplica] = explicar(id, rotulo, explicacao);
+  const [btExplica, painelExplica] = explicar(id, rotulo, juntarAjuda(explicacao, ajuda));
   return el('fieldset', { class: 'escolha', id, 'aria-describedby': erro ? idErro : null },
-    el('legend', {}, rotulo, btExplica), painelExplica,
-    ajuda ? el('p', { class: 'ajuda' }, ajuda) : null,
+    el('legend', {}, el('span', {}, rotulo), btExplica), painelExplica,
     el('div', { class: 'escolha-opcoes' }, ...opcoes.map((o, i) => {
       const idOp = `${id}-op${i}`;
       const r = el('input', { type: 'radio', name: id, id: idOp, value: o.valor, checked: o.valor === valor });
