@@ -33,6 +33,8 @@ export class ErroServico extends Error {
   constructor(codigo, mensagem) { super(mensagem); this.codigo = codigo; }
 }
 
+const conferirCancelamento = (sinal) => { if (sinal?.aborted) throw new ErroServico('cancelado', 'Consulta cancelada.'); };
+
 const dormir = (ms, sinal) => new Promise((ok, erro) => {
   const t = setTimeout(ok, ms);
   sinal?.addEventListener('abort', () => { clearTimeout(t); erro(new ErroServico('cancelado', 'Consulta cancelada.')); }, { once: true });
@@ -63,6 +65,7 @@ export function consultarJSON(servico, url, { opcoes = {}, sinal } = {}) {
   const tarefa = e.fila.then(async () => {
     if (disjuntorAberto(servico)) throw new ErroServico('disjuntor', `${servico} pausado após falhas seguidas.`);
     for (let tentativa = 0; tentativa < 2; tentativa++) {
+      conferirCancelamento(sinal); // cancelada enquanto esperava na fila: nem chega a consultar
       const espera = e.ultima + LIMITES.intervaloMs - Date.now();
       if (espera > 0) await dormir(espera, sinal);
       e.ultima = Date.now();

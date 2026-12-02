@@ -10,7 +10,9 @@ import { novaViagem, chaveRota, validarTela, novaParada, registrarAlteracao } fr
 import { calcularViagem } from '../../site/js/dominio/calculo.js';
 import { exportar, conferirImportacao } from '../../site/js/armazenamento/exportacao.js';
 import { validar } from '../../site/js/servicos/esquema.js';
-import { registrarResultado, disjuntorAberto } from '../../site/js/servicos/http.js';
+import { baixarTexto } from '../../site/js/servicos/bases.js';
+import { pedirArmazenamentoPermanente } from '../../site/js/armazenamento/db.js';
+import { registrarResultado, disjuntorAberto, consultarJSON } from '../../site/js/servicos/http.js';
 import { sugerirDescansos } from '../../site/js/dominio/descanso.js';
 import { retencaoInfantil } from '../../site/js/dominio/documentos.js';
 import { resumoAlternativas } from '../../site/js/dominio/calculo.js';
@@ -1087,4 +1089,40 @@ teste('Ajuda no "?": a ajuda escrita embaixo do campo vai para o balão', () => 
   const c = campo({ id: 'teste-ajuda', rotulo: 'Campo', ajuda: 'Texto de ajuda', aoMudar: () => {} });
   verdade(!c.querySelector('p.ajuda'), 'sem texto de ajuda solto na tela');
   verdade(c.querySelector('.botao-explica') && c.querySelector('.explicacao').textContent.includes('Texto de ajuda'), 'ajuda dentro do "?"');
+});
+
+// ---------- Sinal fraco, cancelamento e armazenamento ----------
+async function comFetch(falso, fn) {
+  const original = globalThis.fetch;
+  globalThis.fetch = falso;
+  try { return await fn(); } finally { globalThis.fetch = original; }
+}
+teste('Bases: rede que não responde é abandonada depois da espera máxima', () => comFetch(
+  (url, { signal }) => new Promise((ok, erro) => { signal.addEventListener('abort', () => erro(signal.reason)); }),
+  async () => {
+    let msg = '';
+    try { await baixarTexto('dados/x.json', 30); } catch (e) { msg = e.message; }
+    igual(msg, 'a internet está lenta demais agora');
+  }));
+teste('Consulta cancelada na fila não chega ao serviço', () => {
+  let chamadas = 0;
+  return comFetch(async () => { chamadas++; return new Response('{}'); }, async () => {
+    const ctl = new AbortController();
+    ctl.abort();
+    let codigo = '';
+    try { await consultarJSON('teste-cancelado', 'https://exemplo.invalid/', { sinal: ctl.signal }); } catch (e) { codigo = e.codigo; }
+    igual(codigo, 'cancelado'); igual(chamadas, 0);
+  });
+});
+teste('Armazenamento permanente: pede uma vez por sessão e guarda a data do pedido', async () => {
+  let pedidos = 0;
+  const guardado = {};
+  const opcoes = {
+    armazenamento: { persisted: async () => false, persist: async () => { pedidos++; return false; } },
+    lerMeta: async (k, valor) => { if (valor === undefined) return guardado[k]; guardado[k] = valor; },
+    agora: 1000,
+  };
+  await pedirArmazenamentoPermanente(opcoes);
+  await pedirArmazenamentoPermanente(opcoes);
+  igual(pedidos, 1); igual(guardado.pedidoPersistencia, 1000);
 });

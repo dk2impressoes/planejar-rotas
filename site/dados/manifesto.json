@@ -1,8 +1,8 @@
 {
   "versao_app": "13.8.0",
   "versao_conjunto": "2026.12.02-b84d69304b55",
-  "cache_app": "app-v13.8.0-f15224726572",
-  "gerado_em": "2026-12-02T11:30:03Z",
+  "cache_app": "app-v13.8.0-8610b677a3d8",
+  "gerado_em": "2026-12-02T18:14:37Z",
   "arquivos": [
     {
       "caminho": "dados/anp.json",
@@ -157,14 +157,14 @@
     {
       "caminho": "js/app.js",
       "tipo": "app",
-      "tamanho": 83960,
-      "sha256": "11399280ca88ca224324a076d54fab8812fccca681909947f005d7e0bb153cb8"
+      "tamanho": 85938,
+      "sha256": "4e3fa2daf8543f038ccd25a4f2ab0b3a44395b7b5cd5fda335aad7bb25f63d72"
     },
     {
       "caminho": "js/armazenamento/db.js",
       "tipo": "app",
-      "tamanho": 4268,
-      "sha256": "98cf23f0311b05901a01bf1eb33d3af0d36b1471793836549fb67c970d819514"
+      "tamanho": 5099,
+      "sha256": "7ea11609725f09f2b1f4a485b843161a6872ee372089274cdc232ae954cfbf25"
     },
     {
       "caminho": "js/armazenamento/exportacao.js",
@@ -289,8 +289,8 @@
     {
       "caminho": "js/interface/novidades.js",
       "tipo": "app",
-      "tamanho": 7580,
-      "sha256": "8500103613dcf1c9a5f13e3673c49d3dd38f0493396abce825b6375a51a455a4"
+      "tamanho": 7888,
+      "sha256": "716cbea51487df44064671c8cd8d84a6d33e8173aff5177bda4c0112f86fbafc"
     },
     {
       "caminho": "js/interface/painel.js",
@@ -331,8 +331,8 @@
     {
       "caminho": "js/servicos/bases.js",
       "tipo": "app",
-      "tamanho": 4435,
-      "sha256": "525499ea8ad82ebd61dbd841d904d5631c6277e8beeee017e5552e9cc70d8f5c"
+      "tamanho": 5029,
+      "sha256": "b19dad543a85e2f75f809e1a0791d85807330ca52e15389294b59f60cce2c635"
     },
     {
       "caminho": "js/servicos/buscador.js",
@@ -349,8 +349,8 @@
     {
       "caminho": "js/servicos/http.js",
       "tipo": "app",
-      "tamanho": 3773,
-      "sha256": "a04f99073bc40f87cf7e7e781c83786895f6769bc299615557cf5d08a7308e0c"
+      "tamanho": 3995,
+      "sha256": "2767162f2c6b6e9bf5af9ab2c7f60a4bea87d7c60cc54d30597f8a594e00b469"
     },
     {
       "caminho": "js/servicos/roteador.js",

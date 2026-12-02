@@ -22,6 +22,8 @@ export const NOVIDADES = [
       '🔀 Mais de um caminho: quando o serviço de mapas principal não responde (acontece mais no celular), o serviço reserva agora também oferece caminhos alternativos para escolher.',
       '📐 Telas ajustadas para celular pequeno, tablet e computador: listas alinhadas, botões que não quebram no meio da palavra e menos títulos repetidos.',
       '🎂 Idade na hora: ao digitar a data de nascimento de uma pessoa, a idade que ela terá no dia da viagem aparece logo ao lado da data.',
+      '📶 Abre mesmo com sinal fraco: o app usa o que já está salvo no aparelho e busca os dados novos enquanto você usa.',
+      '🛡️ Viagens mais protegidas: o app pede ao navegador para não apagar suas viagens quando faltar espaço. O navegador pode recusar, então continue salvando cópias.',
     ],
   },
   {

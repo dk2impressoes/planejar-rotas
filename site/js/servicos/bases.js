@@ -18,14 +18,27 @@ export const NOMES_BASE = {
 };
 const OBRIGATORIAS = ['regras', 'pedagios', 'feriados', 'centroExpandido'];
 
-async function baixarTexto(url) {
-  const r = await fetch(url, { cache: 'no-store', credentials: 'same-origin' });
-  if (!r.ok) throw new Error(`${url}: resposta ${r.status}`);
-  return r.text();
+// Espera máxima de cada arquivo: com sinal fraco, a consulta desiste em vez de ficar presa para sempre.
+const ESPERA_ARQUIVO_MS = 60000;
+const ESPERA_MANIFESTO_MS = 15000;
+
+export async function baixarTexto(url, esperaMs = ESPERA_ARQUIVO_MS) {
+  const ctl = new AbortController();
+  const t = setTimeout(() => ctl.abort(), esperaMs);
+  try {
+    const r = await fetch(url, { cache: 'no-store', credentials: 'same-origin', signal: ctl.signal });
+    if (!r.ok) throw new Error(`${url}: resposta ${r.status}`);
+    return await r.text(); // o limite vale também para o conteúdo, não só para o começo da resposta
+  } catch (e) {
+    if (ctl.signal.aborted) throw new Error('a internet está lenta demais agora');
+    throw e;
+  } finally {
+    clearTimeout(t);
+  }
 }
 
 export async function baixarManifesto() {
-  return parseSeguro(await baixarTexto('dados/manifesto.json'));
+  return parseSeguro(await baixarTexto('dados/manifesto.json', ESPERA_MANIFESTO_MS));
 }
 
 /**

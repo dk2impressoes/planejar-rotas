@@ -6,7 +6,7 @@ import { isoParaBr } from './interface/datas.js';
 import { tela1, tela2, telaCarro, telaParadas, tela5, criarListasQueFaltam } from './interface/telas.js';
 import { tela6, AVISO_CURTO } from './interface/revisao.js';
 import { vistaComparacao } from './interface/comparacao.js';
-import { abrir, obter, gravar, listar, remover, meta, migrar, transacao, copiaDeSeguranca, apagarTudo } from './armazenamento/db.js';
+import { abrir, obter, gravar, listar, remover, meta, migrar, transacao, copiaDeSeguranca, apagarTudo, pedirArmazenamentoPermanente } from './armazenamento/db.js';
 import { exportar, conferirImportacao, AVISO_EXPORTACAO } from './armazenamento/exportacao.js';
 import { atualizarBases, carregarBases } from './servicos/bases.js';
 import { calcularRota, alternativasDoTrecho } from './servicos/roteador.js';
@@ -48,6 +48,7 @@ function salvar() {
   filaGravacao = filaGravacao.then(async () => {
     await gravar('viagens', copia);
     gravacaoFalhou = false;
+    pedirArmazenamentoPermanente(); // sem esperar: a resposta do navegador não atrasa a gravação
   }).catch(() => {
     gravacaoFalhou = true;
     anunciar('Não foi possível salvar no aparelho. Verifique o espaço livre.');
@@ -87,6 +88,7 @@ async function calcularRotas({ forcar = false } = {}) {
     try {
       resp = await calcularRota(pontos, { sinal: controle.signal });
     } catch {
+      if (estado.controleRota !== controle) return estado.viagem; // outra busca assumiu: o aviso na tela é dela
       estado.estadoRota = { mensagem: 'Cálculo cancelado.' };
       render();
       return estado.viagem;
@@ -115,6 +117,7 @@ async function calcularRotas({ forcar = false } = {}) {
       mensagens.push(`${s === 'ida' ? 'Ida' : 'Volta'}: ${resp.mensagem}`);
     }
   }
+  if (estado.controleRota !== controle) return estado.viagem; // idem: a busca nova grava e avisa
   registrarAlteracao(v);
   await salvar();
   // Diz o que a busca encontrou, para a pessoa saber que algo aconteceu.
@@ -248,6 +251,41 @@ async function iniciarBases() {
     }
   }
   configurarLimites(estado.bases?.regras);
+}
+
+/** Na abertura: usa o que está salvo no aparelho, sem esperar a rede. */
+async function abrirBasesSalvas() {
+  estado.bases = await carregarBases();
+  configurarLimites(estado.bases?.regras);
+  // Antes da primeira tela, para nunca trocar uma viagem que a pessoa já está editando.
+  if (estado.bases && online()) {
+    try { await congelarViagensTerminadas(); } catch { /* sem congelar, a abertura segue */ }
+  }
+}
+
+/** Depois de abrir: busca as bases novas em segundo plano. Com sinal fraco, o app já está em uso. */
+async function atualizarBasesEmSegundoPlano() {
+  if (!online()) return;
+  const tinhaBases = Boolean(estado.bases);
+  let mudou = !tinhaBases;
+  try {
+    const r = await atualizarBases();
+    estado.bases = await carregarBases();
+    estado.basesConferidas = true;
+    configurarLimites(estado.bases?.regras);
+    mudou ||= r.atualizado;
+  } catch (e) {
+    if (!estado.mensagem) estado.mensagem = tinhaBases ? `Não foi possível atualizar as bases (${e.message}). Usando a versão salva.` : `Bases indisponíveis: ${e.message}`;
+    if (estado.vista === 'inicio') render();
+    return;
+  }
+  // Redesenha só o que usa as bases, e nunca enquanto a pessoa preenche um campo (a próxima tela já usa as novas).
+  const noResumo = estado.vista === 'painel' || (estado.vista === 'assistente' && estado.viagem?.tela === 6);
+  const usaBases = noResumo || (mudou && ['assistente', 'comparar'].includes(estado.vista));
+  if (!usaBases || document.activeElement?.matches('input, select, textarea')) return;
+  const altura = scrollY;
+  await render();
+  scrollTo(0, altura);
 }
 
 // ---------- Vistas ----------
@@ -1358,9 +1396,10 @@ async function iniciar() {
   document.documentElement.toggleAttribute('data-nova', estado.novaTela);
   estado.modoAtual = await meta('modo');
   aplicarTema(await meta('tema'));
-  await iniciarBases();
+  await abrirBasesSalvas();
   const idAtual = await meta('viagemAtual');
   if (idAtual) estado.viagem = (await obter('viagens', idAtual)) || null;
+  atualizarBasesEmSegundoPlano();
   if (location.hash.startsWith(PREFIXO_VIAGEM)) {
     try { estado.viagemRecebida = await lerViagemCompartilhada(location.hash); }
     catch { estado.erroViagemRecebida = 'Não foi possível abrir o link. Se você recebeu um arquivo, escolha-o abaixo.'; }

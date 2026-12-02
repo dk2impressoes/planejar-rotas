@@ -79,6 +79,25 @@ export async function meta(chave, valor) {
   return gravar('meta', { chave, valor });
 }
 
+const INTERVALO_PEDIDO_MS = 7 * 86400000;
+let pedidoNestaSessao = false;
+
+/**
+ * Pede ao navegador para não apagar as viagens quando faltar espaço. O navegador pode recusar: tenta de novo
+ * depois de 7 dias, sem insistir (alguns mostram uma pergunta). Nunca lança erro.
+ */
+export async function pedirArmazenamentoPermanente({ armazenamento = globalThis.navigator?.storage, lerMeta = meta, agora = Date.now() } = {}) {
+  if (pedidoNestaSessao) return;
+  pedidoNestaSessao = true;
+  try {
+    if (!armazenamento?.persist || await armazenamento.persisted()) return;
+    const ultimo = await lerMeta('pedidoPersistencia');
+    if (ultimo && agora - ultimo < INTERVALO_PEDIDO_MS) return;
+    await lerMeta('pedidoPersistencia', agora);
+    await armazenamento.persist();
+  } catch { /* sem a garantia, o app continua igual */ }
+}
+
 /** Cópia de segurança das viagens; mantém as 3 últimas. */
 export async function copiaDeSeguranca(motivo) {
   const viagens = await listar('viagens');
