@@ -289,7 +289,7 @@ async function salvarViagemRecebida(viagem) {
   estado.tentou = {};
   estado.estadoRota = {};
   history.replaceState(null, '', location.pathname + location.search);
-  abrirAssistente(copia.tela || 6);
+  abrirAssistente(telaDeAbertura(copia));
   anunciar('Viagem salva neste aparelho.');
 }
 
@@ -350,7 +350,7 @@ function vistaImportacaoDireta() {
       estado.tentou = {};
       estado.estadoRota = {};
       history.replaceState(null, '', location.pathname + location.search);
-      abrirAssistente(copia.tela || 1);
+      abrirAssistente(telaDeAbertura(copia));
       anunciar('Viagem importada e salva neste aparelho.');
     } catch {
       status.textContent = 'Não foi possível salvar a viagem. Tente novamente.';
@@ -525,7 +525,7 @@ function vistaTermos() {
     await meta('aceite', { versao: VERSAO_TERMOS, aceito_em: new Date().toISOString() });
     if (ehImportacaoDireta(location.hash)) { estado.vista = 'importacao-direta'; render({ trocaDeTela: true }); return; }
     if (!(await meta('modo'))) { estado.vista = 'modo'; render(); return; }
-    if (estado.viagem) { abrirAssistente(estado.viagem.tela || 1); return; } // rascunho: reabre na mesma tela
+    if (estado.viagem) { abrirAssistente(telaDeAbertura(estado.viagem)); return; } // rascunho: reabre na mesma tela
     estado.vista = 'inicio';
     render();
   }, { desativado: true, classe: 'largo' });
@@ -597,7 +597,7 @@ async function vistaInicio() {
         p.estado === 'pronto' ? el('p', {}, p.desatualizada ? selo(SITUACAO.DESATUALIZADO, 'Preparação desatualizada') : selo(SITUACAO.CONFIRMADO, `Pronto para usar sem internet — preparado em ${formatarDataHora(p.preparado_em, 'America/Sao_Paulo')}`)) : null,
         velha ? el('p', { class: 'aviso' }, '⚠ Preparada há mais de 7 dias: prepare de novo antes de sair.') : null,
         el('div', { class: 'acoes' },
-          botao(v.tela >= 6 ? 'Ver resumo' : 'Continuar', async () => { estado.viagem = v; await meta('viagemAtual', v.id); abrirAssistente(v.tela || 1); }, { rotuloAcessivel: `Abrir ${v.nome || 'viagem'}` }),
+          botao(v.tela >= 6 ? 'Ver resumo' : 'Continuar', async () => { estado.viagem = v; await meta('viagemAtual', v.id); abrirAssistente(telaDeAbertura(v)); }, { rotuloAcessivel: `Abrir ${v.nome || 'viagem'}` }),
           botao('📤 Compartilhar', () => abrirCompartilhamento(v), { classe: 'secundario', rotuloAcessivel: `Compartilhar ${v.nome || 'viagem'}` }),
           botao('Apagar', async () => {
             if (!confirm('Apagar esta viagem do aparelho? Uma cópia de segurança interna é feita antes.')) return;
@@ -615,7 +615,7 @@ async function vistaComparar() {
     ...cabecalho('Histórico Gastos de Viagens', 'Valores estimados com os mesmos cálculos do resumo de cada viagem.'),
     vistaComparacao({
       viagens, bases: estado.bases, render: () => render(),
-      abrirViagem: async (id) => { const v = viagens.find((x) => x.id === id); if (!v) return; estado.viagem = v; await meta('viagemAtual', v.id); abrirAssistente(v.tela || 6); },
+      abrirViagem: async (id) => { const v = viagens.find((x) => x.id === id); if (!v) return; estado.viagem = v; await meta('viagemAtual', v.id); abrirAssistente(telaDeAbertura(v)); },
     }),
     botao('← Minhas viagens', () => { estado.vista = 'inicio'; render({ trocaDeTela: true }); }, { classe: 'secundario' }));
 }
@@ -962,6 +962,15 @@ async function novaViagemAtual(modo = MODO.COMPLETO) {
   await meta('viagemAtual', estado.viagem.id);
 }
 
+// Tela em que uma viagem abre. Com a nova tela: falta o lugar → "Para onde"; faltam as datas → "Quando";
+// com os dois preenchidos → o resumo com os botões. Sem a nova tela: a tela onde a pessoa parou.
+function telaDeAbertura(v) {
+  if (!estado.novaTela) return v.tela || 1;
+  if (Object.keys(validarTela(v, TELA.LUGARES)).length) return TELA.LUGARES;
+  if (Object.keys(validarTela(v, TELA.QUANDO)).length) return TELA.QUANDO;
+  return TELA.RESUMO;
+}
+
 function abrirAssistente(tela, { parte } = {}) {
   tela = telaPermitida(estado.viagem, tela); // no modo simples, telas de paradas e pessoas não existem
   if (tela === 6) estado.editandoDoResumo = null;
@@ -1023,7 +1032,7 @@ function render({ foco, trocaDeTela } = {}) {
 // Itens do Menu, na ordem em que aparecem (no menu do topo e na tela "Menu").
 // A ação retorna true quando ela mesma já mostrou a tela.
 const ITENS_MENU = [
-  ['Viagem atual', () => { if (estado.viagem) { abrirAssistente(estado.viagem.tela || 1); return true; } estado.vista = 'inicio'; }],
+  ['Viagem atual', () => { if (estado.viagem) { abrirAssistente(telaDeAbertura(estado.viagem)); return true; } estado.vista = 'inicio'; }],
   ['Minhas viagens', () => { estado.vista = 'inicio'; estado.mensagem = ''; }],
   ['Preparar para viagem', () => { if (!estado.viagem) { estado.vista = 'inicio'; estado.mensagem = 'Abra uma viagem primeiro.'; return; } estado.vista = 'preparacao'; setTimeout(iniciarPreparacao); }],
   ['Pessoas salvas', () => { estado.vista = 'pessoas'; }],
@@ -1067,7 +1076,14 @@ function vistaConfiguracoes() {
         acao: async () => { aplicarTema(estado.tema === 'novo' ? 'site' : 'novo'); await meta('tema', estado.tema); render({ foco: 'cfg-cores' }); } }),
       linhaConfig({ id: 'cfg-nova', icone: '🧪', texto: 'Nova tela (teste)', chave: estado.novaTela,
         ajuda: 'Liga o novo jeito de usar: o resumo da viagem em cima e um botão para cada assunto, cada um na sua tela. Desligando, volta para a tela de sempre, sem perder nada.',
-        acao: async () => { estado.novaTela = !estado.novaTela; estado.resumoCompleto = false; await meta('novaTela', estado.novaTela); render({ foco: 'cfg-nova' }); anunciar(estado.novaTela ? 'Nova tela ligada.' : 'Nova tela desligada: o app volta para a tela de sempre.'); } }),
+        acao: async () => {
+          estado.novaTela = !estado.novaTela; estado.resumoCompleto = false; estado.editandoDoResumo = null;
+          await meta('novaTela', estado.novaTela);
+          // Já mostra a mudança: abre a viagem atual no jeito escolhido (ou "Minhas viagens", se não houver).
+          if (estado.viagem) abrirAssistente(telaDeAbertura(estado.viagem));
+          else { estado.vista = 'inicio'; render({ trocaDeTela: true }); }
+          anunciar(estado.novaTela ? 'Nova tela ligada: a viagem abre no resumo com um botão para cada assunto.' : 'Nova tela desligada: o app voltou para a tela de sempre.');
+        } }),
     ]),
     grupoConfig('Dados e conexão', [
       linhaConfig({ id: 'cfg-modo', icone: '📶', texto: 'Modo online / offline', valor: modo,
@@ -1365,7 +1381,7 @@ async function seguirAbertura() {
   else if (ehImportacaoDireta(location.hash)) estado.vista = 'importacao-direta';
   else if (!(await meta('modo'))) estado.vista = 'modo';
   else if (estado.viagem && viagemConcluida(estado.viagem)) estado.vista = 'menu'; // viagem já terminou: abre no Menu
-  else if (estado.viagem) { abrirAssistente(estado.viagem.tela || 1); return; } // rascunho: reabre na mesma tela
+  else if (estado.viagem) { abrirAssistente(telaDeAbertura(estado.viagem)); return; } // rascunho: reabre na mesma tela
   else estado.vista = 'inicio';
   render({ trocaDeTela: true });
 }
