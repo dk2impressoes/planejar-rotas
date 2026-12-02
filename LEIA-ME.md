@@ -19,7 +19,7 @@ powershell -ExecutionPolicy Bypass -File scripts\servidor.ps1
 
 **Carro de aluguel:** as diárias de referência ficam em `site/js/dominio/aluguel.js` (com a data da pesquisa e as fontes). Refaça a pesquisa de tempos em tempos e atualize `CONSULTADO_EM` e as faixas.
 
-**Ao lançar uma versão nova:** atualizações do mesmo dia somam na mesma nota e mantêm o mesmo número de versão. No primeiro envio de um dia novo, suba `VERSAO_APP` em `site/js/offline/preparacao.js` e crie a nota do dia no topo de `site/js/interface/novidades.js`, com a mesma versão; nos envios seguintes do mesmo dia, só acrescente itens a essa nota. Quem já viu a nota vê de novo quando ela ganha itens. Depois da atualização, essa lista é a primeira tela que o usuário vê (uma vez só); o histórico fica em "Sobre e avisos legais".
+**Ao lançar uma versão nova:** atualizações do mesmo dia somam na mesma nota e mantêm o mesmo número de versão. No primeiro envio de um dia novo, suba `VERSAO_APP` (as notas começam do zero, numa nota nova) em `site/js/offline/preparacao.js` e crie a nota do dia no topo de `site/js/interface/novidades.js`, com a mesma versão; nos envios seguintes do mesmo dia, só acrescente itens a essa nota. Quem já viu a nota vê de novo quando ela ganha itens. Depois da atualização, essa lista é a primeira tela que o usuário vê (uma vez só); o histórico fica em "Sobre e avisos legais".
 
 Depois de editar qualquer arquivo em `site/`, gere o manifesto de novo (ele também muda o nome do cache em `sw.js`, o que faz o navegador instalar a nova versão):
 

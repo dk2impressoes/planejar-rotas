@@ -2,23 +2,25 @@
 // Novidades de cada versão do app. A mais nova fica em primeiro lugar e deve ter a mesma versão de VERSAO_APP
 // (offline/preparacao.js): é ela que aparece como primeira tela depois de uma atualização.
 // Regra: todas as atualizações do mesmo dia somam na MESMA nota e mantêm o MESMO número de versão.
-// Num dia novo de atualizações, crie uma nota nova no topo e suba VERSAO_APP (offline/preparacao.js).
+// Num dia novo de atualizações, suba VERSAO_APP (offline/preparacao.js) e comece uma nota nova, do zero, no topo.
 // Quem já viu a nota do dia vê de novo quando entram itens novos nela (ver novidadesPendentes).
 export const NOVIDADES = [
   {
-    versao: '13.1.0',
+    versao: '13.7.0',
     data: '2026-12-01',
     itens: [
       '🛣️ Dois jeitos de planejar: ao começar uma viagem, escolha "Só percurso e pedágio" (4 passos, com distância, tempo e pedágios) ou "Completo, com sugestões". As viagens que você já tinha continuam completas.',
       '🔀 Escolha do caminho: no passo "De onde sai e para onde vai" e no resumo, o app mostra as opções de caminho da ida e da volta com distância, tempo e pedágios; com paradas, trecho por trecho. O botão "Buscar os caminhos de novo" explica para que serve e avisa o que encontrou.',
       '✏️ Editar pelo resumo: depois de mudar o que precisa, toque em "Concluir edição e voltar ao resumo", sem passar por todas as telas.',
-      '👥 Pessoas salvas: marque "Salvar esta pessoa para as próximas viagens" e, na próxima viagem, é só tocar no nome para incluir.',
+      '👥 Pessoas salvas: cadastre quem costuma viajar em "Pessoas salvas" (no Menu e na tela "Minhas viagens") ou marque "Salvar esta pessoa" ao planejar. Na próxima viagem, é só tocar no nome para incluir.',
       '🚐 Novo tipo de veículo: Utilitário (caminhonete, van ou furgão). Com rodas traseiras simples, paga pedágio como carro; com rodas duplas, o app avisa que a tarifa é de veículo comercial.',
       '🏍️ Pedágio de moto: onde a base não tem a tarifa da moto, o app estima metade do valor do carro e marca como "estimado".',
       '🚘 Carro de aluguel: diga se o veículo é alugado e escolha a categoria. Toque em "Cotar na…" para cotar na locadora com a sua conta e informe o valor total; sem cotação, o app usa uma diária de referência pesquisada.',
       '🚦 Rodízio de São Paulo: o aviso só aparece quando o final da sua placa cai no rodízio no dia e horário em que você passa pela área, e dá para tocar em "Ignorar aviso".',
       '📤 Compartilhar: escolha o que enviar (datas, paradas, veículo, pessoas, o que levar). Quem recebe abre a viagem direto no app e decide se quer salvar ou só ver.',
       '💡 Enviar sugestão de melhoria: no Menu e na tela "Sobre", escreva sua ideia e envie para a DK² Impressões 3D.',
+      '💲 Valores em reais: digite só os números e os centavos se completam sozinhos (629 vira 6,29).',
+      '❔ Explicações: o balão aberto pelo "?" fecha sozinho ao tocar fora dele.',
       '⛽ Preços dos combustíveis: a busca automática na ANP ficou mais resistente a quedas do site do governo.',
       '🔔 Esta tela de novidades aparece sempre que o app recebe melhorias.',
     ],

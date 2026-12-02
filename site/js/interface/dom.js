@@ -96,7 +96,26 @@ export function explicar(id, rotulo, texto) {
     b.setAttribute('aria-expanded', String(abrir));
     if (abrir) explicacoesAbertas.add(idPainel); else explicacoesAbertas.delete(idPainel);
   });
+  vigiarCliqueFora();
   return [b, painel];
+}
+
+// Explicação aberta ("?"): tocar ou clicar em qualquer outro lugar fecha. Esc também fecha.
+let vigiandoCliqueFora = false;
+function fecharExplicacoes(alvo) {
+  for (const painel of document.querySelectorAll('.explicacao:not([hidden])')) {
+    const bt = document.querySelector(`[aria-controls="${painel.id}"]`);
+    if (alvo && (painel.contains(alvo) || bt?.contains(alvo))) continue;
+    painel.hidden = true;
+    bt?.setAttribute('aria-expanded', 'false');
+    explicacoesAbertas.delete(painel.id);
+  }
+}
+function vigiarCliqueFora() {
+  if (vigiandoCliqueFora || typeof document === 'undefined') return;
+  vigiandoCliqueFora = true;
+  document.addEventListener('pointerdown', (e) => fecharExplicacoes(e.target), true);
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') fecharExplicacoes(null); });
 }
 
 /**
@@ -105,7 +124,7 @@ export function explicar(id, rotulo, texto) {
  */
 export function campo({ rotulo, tipo = 'text', valor = '', aoMudar, erro, ajuda, attrs = {}, lista, id = novoIdDom('f'), passado = false, explicacao, casasDecimais = 3 }) {
   if (tipo === 'data' || tipo === 'hora') return campoDataHora({ rotulo, tipo, valor, aoMudar, erro, ajuda, id, passado, explicacao });
-  if (tipo === 'dinheiro') ajuda = [ajuda, 'Digite 629 ou 6,29 para informar R$ 6,29.'].filter(Boolean).join(' ');
+  if (tipo === 'dinheiro') ajuda = [ajuda, 'Digite só os números: os centavos se completam sozinhos (629 vira 6,29).'].filter(Boolean).join(' ');
   const [btExplica, painelExplica] = explicar(id, rotulo, explicacao);
   const idErro = `${id}-erro`, idAjuda = `${id}-ajuda`;
   const descr = [ajuda ? idAjuda : null, erro ? idErro : null].filter(Boolean).join(' ') || null;
@@ -127,7 +146,7 @@ export function campo({ rotulo, tipo = 'text', valor = '', aoMudar, erro, ajuda,
     const numerico = tipo === 'number' || monetario;
     entrada = el('input', {
       ...comum, type: numerico ? 'text' : tipo, value: monetario ? formatarDinheiro(valor, casasDecimais) : (valor ?? ''),
-      inputmode: numerico ? 'decimal' : attrs.inputmode, autocomplete: attrs.autocomplete || 'off',
+      inputmode: monetario ? 'numeric' : numerico ? 'decimal' : attrs.inputmode, placeholder: monetario ? '0,00' : attrs.placeholder, autocomplete: attrs.autocomplete || 'off',
     });
     if (monetario) configurarCampoDinheiro(entrada, casasDecimais, aoMudar);
     else entrada.addEventListener('input', () => aoMudar(numerico ? lerNumero(entrada.value) : entrada.value));
@@ -268,17 +287,23 @@ export function lerDinheiro(texto, casas = 2) {
   return t;
 }
 
-export function formatarDinheiro(valor, casas = 2) {
-  return Number.isFinite(valor) ? valor.toLocaleString('pt-BR', {
-    useGrouping: false, minimumFractionDigits: 2, maximumFractionDigits: casas,
-  }) : (valor ?? '');
+// Valores em reais sempre com 2 casas (",00").
+export function formatarDinheiro(valor) {
+  return Number.isFinite(valor) ? valor.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : (valor ?? '');
 }
 
-export function configurarCampoDinheiro(entrada, casas = 2, aoMudar) {
-  entrada.addEventListener('input', () => aoMudar?.(lerDinheiro(entrada.value, casas)));
-  entrada.addEventListener('blur', () => {
-    const valor = lerDinheiro(entrada.value, casas);
-    entrada.value = formatarDinheiro(valor, casas);
+/** Valor digitado como em caixa registradora: só números, os centavos se completam (6 → 0,06; 629 → 6,29). */
+export function digitosParaDinheiro(texto) {
+  const digitos = String(texto ?? '').replace(/\D/g, '').replace(/^0+/, '').slice(0, 11);
+  return digitos ? Number(digitos) / 100 : null;
+}
+
+export function configurarCampoDinheiro(entrada, _casas = 2, aoMudar) {
+  entrada.addEventListener('input', () => {
+    const valor = digitosParaDinheiro(entrada.value);
+    entrada.value = valor === null ? '' : formatarDinheiro(valor);
+    entrada.setSelectionRange?.(entrada.value.length, entrada.value.length);
+    aoMudar?.(valor);
   });
 }
 

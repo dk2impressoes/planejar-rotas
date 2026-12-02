@@ -24,7 +24,8 @@ import { preparar, FUNCIONA_OFFLINE, NAO_FUNCIONA_OFFLINE, VERSAO_APP } from './
 
 import { VERSAO_TERMOS, DATA_TERMOS, TERMOS, PRIVACIDADE, textoJuridico } from './interface/termos.js';
 import { NOVIDADES, novidadesPendentes, assinaturaNota } from './interface/novidades.js';
-import { salvarPessoa, esquecerPessoa, viajanteDeSalva } from './dominio/pessoas.js';
+import { salvarPessoa, esquecerPessoa, viajanteDeSalva, ordenar } from './dominio/pessoas.js';
+import { FAIXAS } from './dominio/documentos.js';
 import { sugestoesAtivas, abrirSugestao } from './interface/sugestoes.js';
 export { VERSAO_TERMOS };
 const TITULOS = ['Quando você vai viajar?', 'De onde sai e para onde vai?', 'Sobre o veículo', 'Vai parar no caminho?', 'Quem vai viajar?', 'Resumo da viagem'];
@@ -457,6 +458,44 @@ function vistaEscolherModo() {
     botao('← Minhas viagens', () => { estado.vista = 'inicio'; render({ trocaDeTela: true }); }, { classe: 'secundario' }));
 }
 
+// ---------- Pessoas salvas: cadastro de quem costuma viajar ----------
+let pessoaEditada = null; // id da pessoa salva aberta para editar ('nova' = cadastro novo)
+function vistaPessoas() {
+  const salvas = ordenar(estado.pessoasSalvas);
+  const gravar = async (lista, msg) => { estado.pessoasSalvas = lista; await meta('pessoasSalvas', lista); pessoaEditada = null; render(); anunciar(msg); };
+  const formulario = (p) => {
+    const rasc = { nome: p?.nome || '', nascimento: p?.nascimento || '', faixa: p?.faixa || '', condutor: !!p?.condutor };
+    const erro = el('p', { class: 'erro', role: 'alert', hidden: true });
+    return el('li', { class: 'cartao pessoa-aberta' },
+      el('h3', {}, p ? `Editar ${p.nome}` : 'Nova pessoa'),
+      campo({ id: 'ps.nome', rotulo: 'Nome ou apelido', valor: rasc.nome, attrs: { maxlength: 80, autocomplete: 'off' }, aoMudar: (x) => { rasc.nome = x; } }),
+      campo({ id: 'ps.nasc', rotulo: 'Data de nascimento (opcional)', tipo: 'data', passado: true, valor: rasc.nascimento, ajuda: 'Serve para saber quais documentos e cadeirinha levar. Fica só neste aparelho.', aoMudar: (x) => { rasc.nascimento = x; } }),
+      campo({ id: 'ps.faixa', rotulo: 'Ou a idade aproximada', tipo: 'select', lista: FAIXAS, valor: rasc.faixa, aoMudar: (x) => { rasc.faixa = x; } }),
+      campo({ id: 'ps.condutor', rotulo: '🚗 Costuma dirigir', tipo: 'checkbox', valor: rasc.condutor, aoMudar: (x) => { rasc.condutor = x; } }),
+      erro,
+      el('div', { class: 'acoes' },
+        botao('✔ Salvar', () => {
+          if (!rasc.nome.trim()) { erro.hidden = false; erro.textContent = '✖ Escreva o nome ou apelido.'; document.getElementById('ps.nome')?.focus(); return; }
+          gravar(salvarPessoa(estado.pessoasSalvas, { ...rasc, salvaId: p?.id }).lista, `${rasc.nome.trim()} salva.`);
+        }, { classe: 'pequeno' }),
+        botao('Cancelar', () => { pessoaEditada = null; render(); }, { classe: 'pequeno secundario' })));
+  };
+  return el('div', { class: 'estreito' },
+    ...cabecalho('👥 Pessoas salvas', 'Quem costuma viajar com você. Ao planejar uma viagem, é só tocar no nome para incluir, sem digitar de novo.'),
+    el('ul', { class: 'lista-cartoes' },
+      ...salvas.map((p) => (pessoaEditada === p.id ? formulario(p)
+        : el('li', { class: 'cartao pessoa-compacta' },
+          el('div', {}, el('strong', {}, p.nome), el('span', { class: 'ajuda' }, ` ${[p.nascimento ? `nascimento ${isoParaBr(p.nascimento)}` : p.faixa, p.condutor ? 'dirige' : ''].filter(Boolean).join(' · ')}`)),
+          el('div', { class: 'acoes' },
+            botao('Editar', () => { pessoaEditada = p.id; render({ foco: 'ps.nome' }); }, { classe: 'pequeno secundario', rotuloAcessivel: `Editar ${p.nome}` }),
+            botao('Excluir', () => gravar(esquecerPessoa(estado.pessoasSalvas, p.id), `${p.nome} excluída da lista.`), { classe: 'pequeno perigo', rotuloAcessivel: `Excluir ${p.nome}` }))))),
+      pessoaEditada === 'nova' ? formulario(null) : null),
+    salvas.length || pessoaEditada ? null : el('p', { class: 'intro' }, 'Nenhuma pessoa salva ainda.'),
+    pessoaEditada ? null : botao('+ Cadastrar pessoa', () => { pessoaEditada = 'nova'; render({ foco: 'ps.nome' }); }, { classe: 'largo' }),
+    el('p', { class: 'ajuda' }, 'Excluir aqui tira a pessoa só desta lista. As viagens já planejadas não mudam. Nunca pedimos CPF, número ou foto de documento.'),
+    botao('← Minhas viagens', () => { estado.vista = 'inicio'; render({ trocaDeTela: true }); }, { classe: 'secundario' }));
+}
+
 // ---------- Novidades: primeira tela depois de uma atualização do app ----------
 function listaNovidades(n) {
   return el('ul', { class: 'cartao lista-simples' }, ...n.itens.map((t) => el('li', {}, t)));
@@ -543,6 +582,7 @@ async function vistaInicio() {
     precisaBackup ? el('p', { class: 'aviso' }, '⚠ Faz mais de 30 dias que você não salva uma cópia. Em Configurações, use "Salvar, Importar ou Restaurar": se o navegador for limpo, as viagens podem ser apagadas.') : null,
     viagens.length ? null : el('p', { class: 'intro' }, 'Escolha como quer planejar: só o percurso com os pedágios, em 4 passos, ou a viagem completa, com combustível, paradas, pessoas e o que levar. Tudo fica salvo enquanto você preenche.'),
     nova,
+    botao(`👥 Pessoas salvas (${estado.pessoasSalvas.length})`, () => { estado.vista = 'pessoas'; render({ trocaDeTela: true }); }, { classe: 'secundario largo' }),
     viagens.length >= 2 ? botao('💰 Histórico Gastos de Viagens',() => { estado.vista = 'comparar'; render({ trocaDeTela: true }); }, { classe: 'secundario largo' }) : null,
     viagens.length ? el('ul', { class: 'lista-cartoes' }, ...viagens.map((v) => {
       const p = v.preparacao || {};
@@ -916,6 +956,7 @@ function render({ foco, trocaDeTela } = {}) {
       case 'importacao-direta': conteudo = vistaImportacaoDireta(); break;
       case 'dados': conteudo = vistaDados(); break;
       case 'sobre': conteudo = vistaSobre(); break;
+      case 'pessoas': conteudo = vistaPessoas(); break;
       case 'comparar': conteudo = await vistaComparar(); break;
       case 'baixar': conteudo = await vistaBaixar(); break;
       case 'menu': conteudo = vistaMenu(); break;
@@ -937,6 +978,7 @@ const ITENS_MENU = [
   ['Viagem atual', () => { if (estado.viagem) { abrirAssistente(estado.viagem.tela || 1); return true; } estado.vista = 'inicio'; }],
   ['Minhas viagens', () => { estado.vista = 'inicio'; estado.mensagem = ''; }],
   ['Preparar para viagem', () => { if (!estado.viagem) { estado.vista = 'inicio'; estado.mensagem = 'Abra uma viagem primeiro.'; return; } estado.vista = 'preparacao'; setTimeout(iniciarPreparacao); }],
+  ['Pessoas salvas', () => { estado.vista = 'pessoas'; }],
   ['Configurações', () => { estado.vista = 'configuracoes'; }],
   ['Histórico Gastos de Viagens', () => { estado.vista = 'comparar'; }],
   ['Sobre e avisos legais', () => { estado.vista = 'sobre'; }],

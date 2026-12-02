@@ -16,7 +16,7 @@ import { retencaoInfantil } from '../../site/js/dominio/documentos.js';
 import { resumoAlternativas } from '../../site/js/dominio/calculo.js';
 import { urlGoogleMaps, urlWaze, linkOficial } from '../../site/js/interface/revisao.js';
 import { interpretarData, interpretarHora, mascararData, mascararHora } from '../../site/js/interface/datas.js';
-import { campo, explicar, el, anexar, escrever, textoSeguro, lerDinheiro, formatarDinheiro, configurarCampoDinheiro } from '../../site/js/interface/dom.js';
+import { campo, explicar, el, anexar, escrever, textoSeguro, lerDinheiro, formatarDinheiro, configurarCampoDinheiro, digitosParaDinheiro } from '../../site/js/interface/dom.js';
 import { seletorLugar } from '../../site/js/interface/telas.js';
 import { vistaComparacao } from '../../site/js/interface/comparacao.js';
 import { congelarSeTerminou, basesDaViagem, congelamentoValido } from '../../site/js/dominio/congelamento.js';
@@ -495,22 +495,23 @@ teste('Migração das listas remove duplicatas sem perder marcações e quantida
   igual(l.itens.find((i) => i.texto === 'Escova e pasta de dente').feito, false);
 });
 
-teste('Entrada de dinheiro insere a vírgula e aceita precisão por litro', () => {
+teste('Entrada de dinheiro: sempre com ,00 e os centavos se completam ao digitar', () => {
   igual(lerDinheiro('1450'), 14.5);
-  igual(lerDinheiro('14.50'), 14.5);
   igual(lerDinheiro('14,50'), 14.5);
-  igual(lerDinheiro('0'), 0);
+  igual(lerDinheiro('1.234,56'), 1234.56);
   igual(lerDinheiro(''), null);
-  igual(lerDinheiro('6,259', 3), 6.259);
-  igual(formatarDinheiro(6.259, 3), '6,259');
+  igual(formatarDinheiro(6), '6,00');
+  igual(formatarDinheiro(1234.5), '1.234,50');
+  igual(digitosParaDinheiro('6'), 0.06); igual(digitosParaDinheiro('62'), 0.62); igual(digitosParaDinheiro('629'), 6.29);
+  igual(digitosParaDinheiro('6,29'), 6.29); igual(digitosParaDinheiro(''), null); igual(digitosParaDinheiro('000'), null);
   const entrada = new EventTarget();
-  entrada.value = '1450';
   let salvo;
   configurarCampoDinheiro(entrada, 2, (v) => { salvo = v; });
-  entrada.dispatchEvent(new Event('input'));
-  entrada.dispatchEvent(new Event('blur'));
+  for (const parcial of ['1', '14', '145', '1450']) { entrada.value = parcial; entrada.dispatchEvent(new Event('input')); }
   igual(salvo, 14.5);
   igual(entrada.value, '14,50');
+  entrada.value = '14,5'; entrada.dispatchEvent(new Event('input')); // apagou um dígito
+  igual(entrada.value, '1,45'); igual(salvo, 1.45);
 });
 
 teste('Lista individual: roupas vêm com a quantidade de dias', () => {

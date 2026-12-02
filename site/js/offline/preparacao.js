@@ -6,7 +6,7 @@ import { exportar } from '../armazenamento/exportacao.js';
 import { sha256 } from '../servicos/esquema.js';
 import { calcularViagem } from '../dominio/calculo.js';
 
-export const VERSAO_APP = '13.1.0';
+export const VERSAO_APP = '13.7.0';
 
 // Nome do cache em uso: o mesmo do sw.js, publicado no manifesto e guardado na preparação.
 async function nomeDoCache() {
