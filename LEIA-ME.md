@@ -17,6 +17,8 @@ powershell -ExecutionPolicy Bypass -File scripts\servidor.ps1
 * App: http://localhost:8080/site/
 * Testes de unidade: http://localhost:8080/testes/unidade/
 
+**Carro de aluguel:** as diárias de referência ficam em `site/js/dominio/aluguel.js` (com a data da pesquisa e as fontes). Refaça a pesquisa de tempos em tempos e atualize `CONSULTADO_EM` e as faixas.
+
 **Ao lançar uma versão nova:** suba `VERSAO_APP` em `site/js/offline/preparacao.js` e coloque no topo de `site/js/interface/novidades.js` a lista do que mudou, com a mesma versão. Depois da atualização, essa lista é a primeira tela que o usuário vê (uma vez só); o histórico fica em "Sobre e avisos legais".
 
 Depois de editar qualquer arquivo em `site/`, gere o manifesto de novo (ele também muda o nome do cache em `sw.js`, o que faz o navegador instalar a nova versão):

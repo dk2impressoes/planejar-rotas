@@ -25,6 +25,8 @@ import { modeloListaIndividual, separadorDaLista, migrarViagem, TELA, viagemConc
 import { novidadesDesde, compararVersoes, NOVIDADES } from '../../site/js/interface/novidades.js';
 import { salvarPessoa, esquecerPessoa, viajanteDeSalva, salvasDisponiveis } from '../../site/js/dominio/pessoas.js';
 import { resumoAlternativasTrechos } from '../../site/js/dominio/calculo.js';
+import { calcularAluguel, contarDiarias, validarAluguel, CATEGORIAS_ALUGUEL } from '../../site/js/dominio/aluguel.js';
+import { viagemParaCompartilhar, ITENS_COMPARTILHAR } from '../../site/js/interface/compartilhar.js';
 import { VERSAO_APP } from '../../site/js/offline/preparacao.js';
 import { precoAutomatico, ondeFica } from '../../site/js/dominio/calculo.js';
 import { dePhoton, ufPorNome, buscar, reverso } from '../../site/js/servicos/buscador.js';
@@ -962,4 +964,52 @@ teste('Caminho por trecho: opções só nos trechos com mais de um caminho, com 
   v.paradas.ida[0].duracaoMin = 30; // mudar a viagem não muda a chave de rota só com duração; trocar o lugar sim
   v.paradas.ida[0].lugar = lugar(-22.8, -47.1);
   igual(resumoAlternativasTrechos(v, null, 'ida').length, 0, 'rota antiga não oferece opções');
+});
+
+// ---------- Aluguel ----------
+teste('Aluguel: categorias em ordem alfabética e faixas coerentes', () => {
+  const nomes = CATEGORIAS_ALUGUEL.map((c) => c.valor);
+  igual(nomes.join(','), [...nomes].sort((a, b) => a.localeCompare(b, 'pt-BR')).join(','));
+  verdade(CATEGORIAS_ALUGUEL.every((c) => c.min <= c.tipica && c.tipica <= c.max));
+});
+teste('Aluguel: cada 24 h ou fração é uma diária', () => {
+  igual(contarDiarias('2027-03-15T11:00:00Z', '2027-03-17T11:00:00Z'), 2);
+  igual(contarDiarias('2027-03-15T11:00:00Z', '2027-03-17T12:00:00Z'), 3);
+  igual(contarDiarias('2027-03-15T11:00:00Z', '2027-03-15T13:00:00Z'), 1);
+  igual(contarDiarias('2027-03-15T11:00:00Z', '2027-03-15T10:00:00Z'), null);
+});
+teste('Aluguel: usa a diária cotada; sem ela, a típica com faixa', () => {
+  const ini = '2027-03-15T11:00:00Z', fim = '2027-03-18T09:00:00Z';
+  const ref = calcularAluguel({ aluguel: 'Sim', aluguelCategoria: 'Econômico', aluguelDiaria: null }, ini, fim);
+  igual(ref.diarias, 3); igual(ref.origem, 'referencia'); igual(ref.total, 330); igual(ref.faixa.min, 195);
+  const cot = calcularAluguel({ aluguel: 'Sim', aluguelCategoria: 'SUV', aluguelDiaria: 199.9 }, ini, fim);
+  igual(cot.origem, 'cotada'); igual(cot.total, 599.7);
+  igual(calcularAluguel({ aluguel: 'Não' }, ini, fim), null);
+  verdade(validarAluguel({ aluguel: 'Sim', aluguelCategoria: 'Jato', aluguelDiaria: null }).aluguelCategoria);
+  verdade(validarAluguel({ aluguel: 'Sim', aluguelCategoria: 'SUV', aluguelDiaria: -5 }).aluguelDiaria);
+});
+// ---------- Compartilhar escolhendo itens ----------
+teste('Compartilhar: só vai o que foi escolhido; origem, destino e modo vão sempre', () => {
+  const v = novaViagem(MODO.SIMPLES); v.origem = lugar(-23.5, -46.6); v.destino = lugar(-22.9, -47.0);
+  v.datas.ida.data = '2027-03-15'; v.paradas.ida = [novaParada()]; v.veiculo.consumo = 12;
+  v.viajantes = [{ id: 'a', salvaId: 's', nome: 'Ana', nascimento: '', faixa: 'adulto', condutor: true }];
+  v.rodizioIgnorado = 'x'; v.rotas.ida = { legs: [] };
+  const so = viagemParaCompartilhar(v, ['datas']);
+  igual(so.datas.ida.data, '2027-03-15'); igual(so.paradas.ida.length, 0); igual(so.veiculo.consumo, null);
+  igual(so.viajantes.length, 0); igual(so.modo, MODO.SIMPLES); verdade(so.origem && so.destino);
+  igual(so.rotas.ida, null); verdade(!('rodizioIgnorado' in so));
+  const tudo = viagemParaCompartilhar(v, ITENS_COMPARTILHAR.map((x) => x.id));
+  igual(tudo.viajantes[0].nome, 'Ana'); verdade(!('salvaId' in tudo.viajantes[0])); igual(tudo.paradas.ida.length, 1);
+  igual(v.viajantes[0].salvaId, 's', 'a viagem original não muda');
+});
+teste('Compartilhar: itens em ordem alfabética', () => {
+  const t = ITENS_COMPARTILHAR.map((x) => x.texto);
+  igual(t.join('|'), [...t].sort((a, b) => a.localeCompare(b, 'pt-BR')).join('|'));
+});
+teste('Rodízio: sem a placa cair no rodízio, não há aviso (nem "possível rodízio" genérico)', () => {
+  const v = novaViagem(); v.origem = lugar(-23.5, -46.6); v.destino = lugar(-22.9, -47.0);
+  v.datas = { ida: { data: '2027-03-15', hora: '08:00' }, volta: { data: '2027-03-16', hora: '08:00' } };
+  v.manual = { ida: [{ km: 100, horas: 1.5 }], volta: [{ km: 100, horas: 1.5 }] };
+  const r = calcularViagem(v, null, '2027-01-01T00:00:00Z');
+  verdade(!r.alertas.some((a) => a.tipo === 'Rodízio')); igual(r.rodizio.alertasPlaca.length, 0); igual(r.rodizio.ignorado, false);
 });

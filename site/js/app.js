@@ -15,7 +15,7 @@ import { localizarNaRota } from './dominio/geo.js';
 import { reverso } from './servicos/buscador.js';
 import { calcularViagem, validarPrecos, precoAutomatico } from './dominio/calculo.js';
 import { congelarSeTerminou, basesDaViagem } from './dominio/congelamento.js';
-import { compartilharRota, compartilharViagemCompleta, lerViagemCompartilhada, lerRotaCompartilhada, PREFIXO_VIAGEM, PREFIXO_ROTA, LINK_IMPORTAR } from './interface/compartilhar.js';
+import { compartilharRota, compartilharEscolhidos, ITENS_COMPARTILHAR, lerViagemCompartilhada, lerRotaCompartilhada, PREFIXO_VIAGEM, PREFIXO_ROTA, LINK_IMPORTAR } from './interface/compartilhar.js';
 import { podeDirigirNaSaida } from './dominio/documentos.js';
 import { custosDaViagem } from './dominio/comparacao.js';
 import { formatarDataHora } from './dominio/tempo.js';
@@ -39,6 +39,7 @@ const principal = () => document.getElementById('principal');
 let filaGravacao = Promise.resolve();
 let gravacaoFalhou = false;
 function salvar() {
+  if (estado.somenteVer) return Promise.resolve(); // viagem recebida aberta só para ver: nada é gravado
   const copia = structuredClone(estado.viagem);
   filaGravacao = filaGravacao.then(async () => {
     await gravar('viagens', copia);
@@ -258,6 +259,63 @@ function vistaRotaCompartilhada() {
 
 const ehImportacaoDireta = (hash) => hash === '#importar' || hash.startsWith(PREFIXO_VIAGEM);
 
+// ---------- Viagem recebida: ver sem salvar ou salvar ----------
+async function salvarViagemRecebida(viagem) {
+  const copia = { ...viagem, id: novoId(), preparacao: { estado: 'não preparado', preparado_em: null, revisao: null } };
+  const modo = (await meta('modo')) || 'online';
+  await transacao([
+    { store: 'viagens', valor: copia },
+    { store: 'meta', valor: { chave: 'viagemAtual', valor: copia.id } },
+    { store: 'meta', valor: { chave: 'modo', valor: modo } },
+  ]);
+  estado.somenteVer = false;
+  estado.viagemAnterior = null;
+  estado.viagem = copia;
+  estado.tentou = {};
+  estado.estadoRota = {};
+  history.replaceState(null, '', location.pathname + location.search);
+  abrirAssistente(copia.tela || 6);
+  anunciar('Viagem salva neste aparelho.');
+}
+
+function verViagemRecebida(viagem) {
+  estado.viagemAnterior = estado.somenteVer ? estado.viagemAnterior : estado.viagem;
+  estado.somenteVer = true;
+  estado.viagemRecebidaOriginal = viagem;
+  estado.viagem = { ...structuredClone(viagem), id: novoId(), preparacao: { estado: 'não preparado', preparado_em: null, revisao: null } };
+  estado.tentou = {};
+  estado.estadoRota = {};
+  history.replaceState(null, '', location.pathname + location.search);
+  abrirAssistente(6);
+}
+
+function fecharVisualizacao() {
+  estado.somenteVer = false;
+  estado.viagem = estado.viagemAnterior || null;
+  estado.viagemAnterior = null;
+  estado.viagemRecebidaOriginal = null;
+}
+
+function avisoSomenteVer() {
+  return el('div', { class: 'cartao destaque-mini nao-imprimir', role: 'region', 'aria-label': 'Viagem recebida' },
+    el('p', {}, el('strong', {}, '📩 Viagem recebida. '), 'Você está só vendo: nada foi salvo neste aparelho. Quer salvar?'),
+    el('div', { class: 'acoes' },
+      botao('Sim, salvar neste aparelho', () => salvarViagemRecebida(estado.viagem), { classe: 'pequeno' }),
+      botao('Não, fechar sem salvar', () => { estado.vista = 'inicio'; render({ trocaDeTela: true }); anunciar('A viagem recebida não foi salva.'); }, { classe: 'pequeno secundario' })));
+}
+
+// O que veio na viagem recebida (para a pessoa decidir se salva).
+function itensRecebidos(v) {
+  const itens = [];
+  if (v.datas?.ida?.data) itens.push(`📅 Datas: ida ${isoParaBr(v.datas.ida.data)}${v.datas.volta?.data ? `, volta ${isoParaBr(v.datas.volta.data)}` : ''}`);
+  const paradas = (v.paradas?.ida?.length || 0) + (v.paradas?.volta?.length || 0);
+  if (paradas) itens.push(`📍 ${paradas} ${paradas === 1 ? 'parada' : 'paradas'}`);
+  if (v.viajantes?.length) itens.push(`👨‍👩‍👧 ${v.viajantes.length} ${v.viajantes.length === 1 ? 'pessoa' : 'pessoas'}`);
+  if (v.veiculo?.consumo || v.veiculo?.consumoGasolina || v.veiculo?.tanque) itens.push('⛽ Combustível e veículo');
+  if ((v.listas || []).some((l) => l.itens?.length)) itens.push('🧳 O que levar');
+  return itens;
+}
+
 function vistaImportacaoDireta() {
   let viagem = estado.viagemRecebida;
   const status = el('p', { class: 'ajuda', role: 'status' }, estado.erroViagemRecebida || '');
@@ -297,14 +355,32 @@ function vistaImportacaoDireta() {
       const { viagens } = await conferirImportacao(await arquivo.text());
       if (viagens.length !== 1) throw new Error('Selecione o arquivo de uma única viagem.');
       viagem = viagens[0];
-      status.textContent = (viagem.nome || 'Viagem recebida') + ' está pronta para importar.';
-      salvarRecebida.disabled = false;
+      estado.viagemRecebida = viagem; // mostra a tela que pergunta se quer salvar
+      render({ trocaDeTela: true });
+      return;
     } catch (e) {
       status.textContent = e.message;
     } finally {
       entrada.disabled = false;
     }
   });
+  if (viagem) {
+    const titulo = viagem.nome || `${viagem.origem?.cidade || viagem.origem?.nome || '?'} → ${viagem.destino?.cidade || viagem.destino?.nome || '?'}`;
+    const itens = itensRecebidos(viagem);
+    return el('div', { class: 'estreito' },
+      ...cabecalho('Viagem recebida', titulo),
+      el('div', { class: 'cartao' },
+        el('p', {}, el('strong', {}, `🧭 ${titulo}`)),
+        itens.length ? el('ul', { class: 'lista-simples' }, ...itens.map((t) => el('li', {}, t))) : el('p', { class: 'ajuda' }, 'Veio só a origem e o destino.'),
+        el('p', { class: 'ajuda' }, 'O caminho é calculado de novo quando a viagem abre.')),
+      el('h2', {}, 'Quer salvar esta viagem neste aparelho?'),
+      botao('Sim, salvar e abrir', async () => {
+        try { await salvarViagemRecebida(viagem); } catch { status.textContent = 'Não foi possível salvar a viagem. Tente novamente.'; }
+      }, { classe: 'largo' }),
+      botao('Só ver, sem salvar', () => verViagemRecebida(viagem), { classe: 'secundario largo' }),
+      status,
+      el('p', {}, el('a', { href: '?inicio=1', class: 'botao secundario' }, 'Voltar às minhas viagens')));
+  }
   return el('div', { class: 'estreito' },
     ...cabecalho('Importar viagem recebida', viagem ? (viagem.nome || 'Roteiro recebido') : 'Selecione o arquivo recebido pelo WhatsApp.'),
     el('p', {}, 'A viagem será guardada neste aparelho como uma cópia.'),
@@ -314,34 +390,39 @@ function vistaImportacaoDireta() {
 
 function abrirCompartilhamento(v) {
   const estado = el('p', { class: 'ajuda', role: 'status' });
+  const marcados = new Set(ITENS_COMPARTILHAR.filter((x) => x.padrao).map((x) => x.id));
+  const caixas = ITENS_COMPARTILHAR.map((x) => campo({ id: `comp.${x.id}`, rotulo: x.texto, tipo: 'checkbox', valor: marcados.has(x.id), ajuda: x.ajuda,
+    aoMudar: (sim) => { if (sim) marcados.add(x.id); else marcados.delete(x.id); } }));
   const enviar = async (acao) => {
-    trecho.disabled = completo.disabled = true;
+    enviarLink.disabled = texto.disabled = true;
     try {
-      const r = await acao(v);
+      const r = await acao();
       if (r === 'compartilhado') { janela.close(); return; }
       const mensagens = {
         copiado: 'Link copiado. Cole na conversa do WhatsApp.',
         baixado: 'Arquivo baixado. Anexe-o no WhatsApp e envie também o link de importação.',
         'rota-invalida': 'Confira a origem, o destino e todas as paradas.',
         'baixado-roteiro': 'O roteiro completo foi baixado em texto. Anexe-o no WhatsApp.',
-        'arquivo-grande': 'O arquivo ultrapassa o limite de 5 MB para importação.',
-        indisponivel: 'O navegador não conseguiu compartilhar nem copiar o roteiro.',
+        'arquivo-grande': 'A viagem ultrapassa o limite de 5 MB. Desmarque alguns itens e tente de novo.',
+        indisponivel: 'O navegador não conseguiu compartilhar nem copiar.',
       };
       estado.textContent = mensagens[r] || '';
-      if (r === 'baixado') estado.append(' ', el('a', { href: LINK_IMPORTAR }, 'Link para importar o arquivo'));
+      if (r === 'baixado') estado.append(' ', el('a', { href: LINK_IMPORTAR }, 'Link para abrir o arquivo'));
     } catch {
       estado.textContent = 'Não foi possível preparar o compartilhamento. Tente novamente.';
     } finally {
-      trecho.disabled = !(v.origem && v.destino);
-      completo.disabled = false;
+      enviarLink.disabled = !(v.origem && v.destino);
+      texto.disabled = !(v.origem && v.destino);
     }
   };
-  const trecho = botao('Rotas e paradas', () => enviar(compartilharRota), { classe: 'largo', desativado: !(v.origem && v.destino) });
-  const completo = botao('Viagem completa', () => enviar(compartilharViagemCompleta), { classe: 'largo' });
+  const enviarLink = botao('Enviar link da viagem', () => enviar(() => compartilharEscolhidos(v, [...marcados])), { classe: 'largo', desativado: !(v.origem && v.destino) });
+  const texto = botao('Enviar só o roteiro em texto', () => enviar(() => compartilharRota(v)), { classe: 'secundario largo', desativado: !(v.origem && v.destino) });
   const janela = el('dialog', { class: 'aviso-versao nao-imprimir', 'aria-labelledby': 'titulo-compartilhar' },
     el('h2', { id: 'titulo-compartilhar' }, 'Compartilhar viagem'),
-    trecho, el('p', {}, 'Link para abrir a ida, a volta e todas as paradas no app.'),
-    completo, el('p', {}, 'Link para importar checklist, custos, veículo e dados dos viajantes. Viagens maiores seguem em arquivo. Envie só a quem deve receber esses dados.'),
+    el('p', {}, 'Escolha o que enviar. A origem e o destino vão sempre. Quem receber abre a viagem direto no Planejar Rotas e decide se quer salvar.'),
+    el('fieldset', { class: 'itens-compartilhar' }, el('legend', {}, 'O que enviar'), ...caixas),
+    enviarLink,
+    texto, el('p', { class: 'ajuda' }, 'O texto serve para quem não usa o app: lista a ida, a volta e as paradas.'),
     estado, botao('Fechar', () => janela.close(), { classe: 'secundario' }));
   janela.addEventListener('close', () => janela.remove(), { once: true });
   document.body.append(janela);
@@ -512,6 +593,10 @@ function vistaAssistente() {
       r.escolhida = i;
     }, { render: true }),
     pessoasSalvas: estado.pessoasSalvas,
+    ignorarRodizio: (assinatura) => {
+      alterar((vv) => { if (assinatura) vv.rodizioIgnorado = assinatura; else delete vv.rodizioIgnorado; }, { render: true });
+      anunciar(assinatura ? 'Aviso de rodízio ignorado nesta viagem.' : 'Aviso de rodízio mostrado de novo.');
+    },
     // Pessoas salvas: "lembrar" copia a pessoa para a lista; editar uma pessoa lembrada atualiza a lista.
     lembrarPessoa: async (viajanteId, sim) => {
       const p = v.viajantes.find((x) => x.id === viajanteId);
@@ -597,6 +682,7 @@ function vistaAssistente() {
     el('p', { class: 'progresso nao-imprimir' }, `Passo ${passo + 1} de ${passos.length}${ehSimples(v) ? ' · só percurso e pedágio' : ''}`),
     el('progress', { max: passos.length, value: passo + 1, class: 'nao-imprimir', 'aria-label': `Passo ${passo + 1} de ${passos.length}` }),
     ...cabecalho(TITULOS[n - 1]),
+    estado.somenteVer ? avisoSomenteVer() : null,
     editando ? el('p', { class: 'destaque-mini nao-imprimir', role: 'status' }, '✏️ Você está editando. Ao terminar, toque em "Concluir edição" para voltar ao resumo.') : null,
     conteudo, nav);
   if (tentou) raiz.addEventListener('change', () => render());
@@ -790,6 +876,8 @@ function abrirAssistente(tela) {
 // ---------- Render ----------
 let renderizando = Promise.resolve();
 function render({ foco, trocaDeTela } = {}) {
+  // Saiu da viagem recebida sem salvar: ela é descartada e volta a viagem que estava aberta.
+  if (estado.somenteVer && estado.vista !== 'assistente') fecharVisualizacao();
   renderizando = renderizando.then(async () => {
     const ativo = foco || document.activeElement?.id;
     const m = principal();

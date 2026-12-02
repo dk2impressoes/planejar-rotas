@@ -547,11 +547,17 @@ function blocoPedagiosDetalhado(ctx, r) {
 
 function blocoRodizio(ctx, r) {
   const z = r.rodizio;
+  if (z.ignorado) {
+    return bloco('Rodízio (São Paulo)', TELA.CARRO, ctx,
+      el('p', { class: 'ajuda' }, 'Você escolheu ignorar o aviso de rodízio desta viagem. Se mudar datas, horários, placa ou caminho, o aviso volta.'),
+      botao('Mostrar o aviso de novo', () => ctx.ignorarRodizio(null), { classe: 'pequeno secundario nao-imprimir' }));
+  }
   return bloco('Rodízio (São Paulo)', TELA.CARRO, ctx,
     el('p', {}, selo(z.situacao, z.situacao), ` ${z.mensagem || ''}`),
-    ...z.alertas.map((a) => el('p', { class: a.tipo === 'rodizio' ? 'erro' : 'aviso' }, `${a.tipo === 'rodizio' ? '✖' : '⚠'} ${a.mensagem}`)),
+    ...z.alertasPlaca.map((a) => el('p', { class: a.tipo === 'rodizio' ? 'erro' : 'aviso' }, `${a.tipo === 'rodizio' ? '✖' : '⚠'} ${a.mensagem}`)),
     ...z.avisos.map((a) => el('p', { class: 'aviso' }, `⚠ ${a}`)),
-    z.alertas.length ? el('p', { class: 'ajuda' }, 'Sugestão: sair mais cedo ou mais tarde (ajuste o horário na tela 1). Desvios só são sugeridos depois de calcular uma rota alternativa que não entre na área.') : null,
+    botao('Ignorar este aviso', () => ctx.ignorarRodizio(z.assinatura), { classe: 'pequeno secundario nao-imprimir' }),
+    z.alertasPlaca.length ? el('p', { class: 'ajuda' }, 'Sugestão: sair mais cedo ou mais tarde (ajuste o horário na tela 1). Desvios só são sugeridos depois de calcular uma rota alternativa que não entre na área.') : null,
     ctx.bases?.regras?.rodizio_sp?.penalidade ? el('p', { class: 'ajuda' }, (() => {
       const pn = ctx.bases.regras.rodizio_sp.penalidade;
       return `Penalidade informada: ${pn.descricao}, multa de ${reais(pn.multa_reais)} e ${pn.pontos} pontos na CNH (${pn.orgao}, conferido em ${pn.consultado_em}; nível ${pn.nivel_verificacao}).`;
@@ -694,13 +700,17 @@ function resumoSimples(ctx, r) {
         c?.precoOrigem && anpDesatualizada ? el('small', { class: 'linha-menor aviso' },
           'Pesquisa da ANP desatualizada. Confira o preço do posto para melhorar a estimativa.') : null)],
       el('dt', {}, '🚧 Pedágios'), el('dd', {}, pedagio),
+      r.aluguel ? [el('dt', {}, '🚘 Aluguel do carro'), el('dd', {},
+        `cerca de ${reais(r.aluguel.total)} (${r.aluguel.diarias} ${r.aluguel.diarias === 1 ? 'diária' : 'diárias'} de ${reais(r.aluguel.diaria)})`,
+        el('small', { class: 'linha-menor' }, r.aluguel.origem === 'cotada'
+          ? 'Com a diária que você cotou. Proteções, taxas e motorista adicional podem somar.'
+          : `Diária típica da categoria ${r.aluguel.categoria} pesquisada em ${isoParaBr(r.aluguel.consultado_em)}; pode ficar entre ${reais(r.aluguel.faixa.min)} e ${reais(r.aluguel.faixa.max)}. Cote na locadora e informe a diária no passo do veículo.`))] : null,
       !simples && alimentacao.length ? [el('dt', {}, 'Alimentação nas paradas'), el('dd', {}, reais(alimentacao.reduce((total, valor) => total + valor, 0)))] : null),
     el('p', { class: 'ajuda' }, 'Valores aproximados, sem trânsito em tempo real. Confira as regras e os preços antes de sair.'));
 }
 
 // Avisos que só existem no modo completo: rodízio sem dados, documentos e o que levar.
 function completoConferir(v, r, add) {
-  if (r.rodizio?.mensagem && !r.rodizio.alertas.length && r.rodizio.situacao === SITUACAO.INDISPONIVEL) add(false, `Rodízio: ${r.rodizio.mensagem}`, TELA.CARRO);
   for (const pend of r.documentos.pendencias) add(false, pend, 5);
   if (r.documentos.total && !r.documentos.concluida) add(false, `Documentos: ${r.documentos.feitos} de ${r.documentos.total} separados.`, 5);
   const listas = v.listas.reduce((s, l) => [s[0] + l.itens.filter((i) => i.feito).length, s[1] + l.itens.length], [0, 0]);
@@ -711,11 +721,12 @@ function completoConferir(v, r, add) {
 function oQueConferir(ctx, r) {
   const v = ctx.v;
   const itens = [];
-  const add = (grave, texto, tela, acao = 'Resolver') => itens.push({ grave, texto, tela, acao });
+  const add = (grave, texto, tela, acao = 'Resolver', extra = null) => itens.push({ grave, texto, tela, acao, extra });
   for (const e of r.erros) add(true, e, e.includes('volta') ? 1 : null);
   for (const a of r.alertas) {
     if (a.tipo === 'Combustível') add(a.nivel === 'grave', `${a.tipo}: ${a.mensagem}`, TELA.PARADAS, 'Marcar parada para abastecer');
-    else add(a.nivel === 'grave', `${a.tipo}: ${a.mensagem}`, a.tipo === 'Rodízio' ? 1 : null, 'Mudar horário');
+    else if (a.tipo === 'Rodízio') add(a.nivel === 'grave', `${a.tipo}: ${a.mensagem}`, 1, 'Mudar horário', botao('Ignorar aviso', () => ctx.ignorarRodizio(r.rodizio.assinatura), { classe: 'pequeno secundario nao-imprimir' }));
+    else add(a.nivel === 'grave', `${a.tipo}: ${a.mensagem}`, null);
   }
   if (!ehSimples(v)) completoConferir(v, r, add);
   const semValor = r.pedagios?.desconhecidas?.length || 0;
@@ -727,7 +738,7 @@ function oQueConferir(ctx, r) {
     itens.length
       ? el('ul', { class: 'lista-conferir' }, ...itens.map((i) => el('li', { class: i.grave ? 'erro' : 'aviso' },
         `${i.grave ? '✖' : '⚠'} ${i.texto} `,
-        i.tela ? botao(i.acao, () => ctx.irPara(i.tela), { classe: 'pequeno secundario nao-imprimir' }) : null)))
+        i.tela ? botao(i.acao, () => ctx.irPara(i.tela), { classe: 'pequeno secundario nao-imprimir' }) : null, i.extra ? [' ', i.extra] : null)))
       : el('p', {}, 'Nenhum aviso. Mesmo assim, confira as condições da estrada antes de sair.'));
 }
 
@@ -760,7 +771,7 @@ export function tela6(ctx) {
       bloco('Itinerário', simples ? TELA.QUANDO : TELA.PARADAS, ctx, tabelaItinerario(r, 'ida'), tabelaItinerario(r, 'volta'), el('p', { class: 'ajuda' }, 'Estimativa sem trânsito em tempo real. Cada horário está no fuso do lugar.'), simples ? null : blocoDescansos(r))),
     simples ? null : recolhido('d-combustivel', '⛽ Combustível: onde abastecer e como foi calculado', blocoCombustivel(ctx, r)),
     recolhido('d-pedagios', '🚧 Pedágios: lista das praças', blocoPedagios(ctx, r)),
-    simples ? null : recolhido('d-rodizio', '🚦 Rodízio de São Paulo', blocoRodizio(ctx, r)),
+    simples || !r.rodizio?.alertasPlaca?.length ? null : recolhido('d-rodizio', r.rodizio.ignorado ? '🚦 Rodízio de São Paulo (aviso ignorado)' : '🚦 Rodízio de São Paulo: sua placa cai no rodízio', blocoRodizio(ctx, r)),
     simples ? null : recolhido('d-docs', '🪪 Documentos e o que levar', blocoDocumentos(ctx, r), blocoListas(ctx)),
     recolhido('d-tecnico', '⚙️ Informações técnicas', blocoBases(ctx),
       botaoAtualizar(ctx, simples ? 'Buscar dados atualizados (pedágios e feriados)' : 'Buscar dados atualizados (preços, pedágios, feriados, rodízio)'),

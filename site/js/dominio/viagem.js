@@ -8,6 +8,8 @@ export const VERSAO_ESQUEMA = 3;
 
 // Ordem das telas do assistente. Na versão 2 o carro passou para antes das paradas
 // (o combustível escolhido no carro define o preço pedido nas paradas para abastecer).
+import { validarAluguel } from './aluguel.js';
+
 export const TELA = { QUANDO: 1, LUGARES: 2, CARRO: 3, PARADAS: 4, PESSOAS: 5, RESUMO: 6 };
 
 // Modo da viagem, escolhido ao começar cada viagem nova (não muda depois).
@@ -247,6 +249,7 @@ export function validarTela(v, tela) {
   if (tela === TELA.CARRO) {
     const ev = validarVeiculo(v.veiculo);
     for (const [k, msg] of Object.entries(ev)) if (!ehSimples(v) || CAMPOS_VEICULO_SIMPLES.includes(k)) e[k] = msg;
+    if (!ehSimples(v)) Object.assign(e, validarAluguel(v.veiculo));
   }
   if (tela === 5) {
     if (!v.viajantes.length) e.viajantes = 'Cadastre pelo menos um viajante.';

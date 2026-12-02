@@ -3,6 +3,15 @@
 // (offline/preparacao.js): é ela que aparece como primeira tela depois de uma atualização.
 export const NOVIDADES = [
   {
+    versao: '13.4.0',
+    data: '2026-12-01',
+    itens: [
+      '🚦 Rodízio de São Paulo: o aviso só aparece quando o final da sua placa cai no rodízio no dia e horário em que você passa pela área. E dá para tocar em "Ignorar aviso"; se a viagem mudar, o aviso volta.',
+      '🚘 Carro de aluguel: no passo do veículo, responda se ele é alugado e escolha a categoria. O resumo mostra o custo estimado das diárias, com valores de referência pesquisados, ou exato, se você informar a diária que cotou.',
+      '📤 Compartilhar: escolha o que enviar (datas, paradas, veículo, pessoas, o que levar). Quem recebe abre a viagem direto no app e decide se quer salvar ou só ver.',
+    ],
+  },
+  {
     versao: '13.3.0',
     data: '2026-12-01',
     itens: [

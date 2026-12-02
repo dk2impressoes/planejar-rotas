@@ -1,6 +1,6 @@
 // © 2026 Grupo DK² — Planejar Rotas com Checklist. Forjada para programar o futuro.
 import { exportar, conferirImportacao, LIMITE_BYTES } from '../armazenamento/exportacao.js';
-import { pontosDaRota } from '../dominio/viagem.js';
+import { pontosDaRota, novaViagem } from '../dominio/viagem.js';
 import { urlGoogleMaps } from './revisao.js';
 import { isoParaBr } from './datas.js';
 
@@ -176,4 +176,54 @@ async function compartilharTexto(titulo, texto) {
   } catch {
     return 'indisponivel';
   }
+}
+
+// ---------- Compartilhar escolhendo o que vai ----------
+// Itens que a pessoa escolhe enviar (ordem alfabética). Origem, destino e o modo da viagem vão sempre.
+export const ITENS_COMPARTILHAR = Object.freeze([
+  { id: 'veiculo', texto: 'Combustível e veículo', ajuda: 'Tipo de veículo, consumo, tanque, aluguel e abastecimentos.', padrao: false },
+  { id: 'datas', texto: 'Datas e horários', ajuda: 'Dia e hora da ida e da volta.', padrao: true },
+  { id: 'listas', texto: 'O que levar', ajuda: 'Listas de itens para levar.', padrao: false },
+  { id: 'paradas', texto: 'Paradas e pernoites', ajuda: 'Paradas no caminho, com horários e custos de alimentação.', padrao: true },
+  { id: 'pessoas', texto: 'Pessoas e documentos', ajuda: 'Nomes, nascimentos e documentos marcados. Envie só a quem deve ver esses dados.', padrao: false },
+]);
+
+/**
+ * Cópia da viagem só com os itens escolhidos. O caminho calculado não vai (quem recebe recalcula),
+ * para o link ficar curto; preparo para uso sem internet e avisos ignorados também ficam de fora.
+ */
+export function viagemParaCompartilhar(v, itens) {
+  const quer = new Set(itens);
+  const nova = novaViagem(v.modo);
+  const c = structuredClone(v);
+  c.rotas = { ida: null, volta: null };
+  c.historicoRotas = [];
+  c.lugaresSugeridos = {};
+  c.preparacao = nova.preparacao;
+  delete c.rodizioIgnorado;
+  if (!quer.has('datas')) c.datas = nova.datas;
+  if (!quer.has('paradas')) { c.paradas = nova.paradas; c.manual = nova.manual; }
+  if (!quer.has('veiculo')) { c.veiculo = nova.veiculo; c.abastecimentosReais = []; }
+  if (!quer.has('pessoas')) {
+    c.viajantes = []; c.documentosConfirmados = {}; c.separacao = nova.separacao;
+    c.listas = (c.listas || []).filter((l) => l.escopo !== 'individual');
+  }
+  c.viajantes = (c.viajantes || []).map(({ salvaId, ...p }) => p); // a lista de pessoas salvas é de cada aparelho
+  if (!quer.has('listas')) { c.listas = nova.listas; delete c.escolhaLista; }
+  c.tela = 6;
+  return c;
+}
+
+/** Envia o link que abre a viagem direto no app (ou o arquivo, se ficar grande demais para link). */
+export async function compartilharEscolhidos(v, itens) {
+  const conteudo = await exportar([viagemParaCompartilhar(v, itens)]);
+  const arquivo = new File([conteudo], 'viagem-planejar-rotas.json', { type: 'application/json' });
+  if (arquivo.size > LIMITE_BYTES) return 'arquivo-grande';
+  const url = await linkViagemCompleta(arquivo);
+  const titulo = v.nome || `${nomeLugar(v.origem)} → ${nomeLugar(v.destino)}`;
+  if (url) {
+    const resultado = await compartilharTexto(titulo, `🧭 ${titulo}\nToque para abrir a viagem no Planejar Rotas:\n${url}`);
+    if (resultado !== 'indisponivel') return resultado;
+  }
+  return compartilharArquivo(arquivo, titulo, 'Abra o link e escolha o arquivo recebido para ver a viagem:\n' + LINK_IMPORTAR);
 }

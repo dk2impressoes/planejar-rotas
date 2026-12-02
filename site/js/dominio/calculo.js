@@ -10,6 +10,7 @@ import { sugerirDescansos } from './descanso.js';
 import { pontoNoPercurso, chavePonto } from './geo.js';
 import { SITUACAO, piorSituacao } from './situacao.js';
 import { chaveRota, partidaUTC, fusoDe, pontosDaRota, TELA, ehSimples } from './viagem.js';
+import { calcularAluguel } from './aluguel.js';
 
 export const SENTIDOS = ['ida', 'volta'];
 
@@ -220,6 +221,8 @@ export function calcularViagem(v, bases, hojeISO = new Date().toISOString()) {
     r.erros.push('A partida da volta é antes da chegada prevista ao destino. Ajuste o horário da volta na tela 1.');
     r.voltaAntesDaChegada = true;
   }
+  // Carro de aluguel (modo completo): da saída da ida até a chegada da volta.
+  r.aluguel = ehSimples(v) ? null : calcularAluguel(v.veiculo, ida.partidaUTC, volta.chegadaUTC || volta.partidaUTC);
   if (ida.partidaUTC && (volta.chegadaUTC || volta.partidaUTC)) {
     const fim = volta.chegadaUTC || volta.partidaUTC;
     r.dias = diasDaViagem(ida.partidaUTC, fusoDe(v.origem), fim, fusoDe(v.origem));
@@ -327,7 +330,12 @@ export function calcularViagem(v, bases, hojeISO = new Date().toISOString()) {
     margemMin: v0.margemRodizioMin,
     hojeISO,
   });
-  if (!simples) for (const a of r.rodizio.alertas) r.alertas.push({ tipo: 'Rodízio', nivel: a.tipo === 'rodizio' ? 'grave' : 'atenção', mensagem: a.mensagem });
+  // Só contam os avisos em que o final da placa cai no rodízio (com passagem pela área no dia e horário).
+  // A pessoa pode ignorar o aviso; se a viagem mudar e o aviso mudar, ele volta.
+  r.rodizio.alertasPlaca = r.rodizio.alertas.filter((a) => a.entrada);
+  r.rodizio.assinatura = r.rodizio.alertasPlaca.map((a) => a.mensagem).join('|');
+  r.rodizio.ignorado = Boolean(r.rodizio.assinatura) && v.rodizioIgnorado === r.rodizio.assinatura;
+  if (!simples && !r.rodizio.ignorado) for (const a of r.rodizio.alertasPlaca) r.alertas.push({ tipo: 'Rodízio', nivel: a.tipo === 'rodizio' ? 'grave' : 'atenção', mensagem: a.mensagem });
 
   // Documentos.
   const inicio = v.datas.ida.data, fim = v.datas.volta.data;

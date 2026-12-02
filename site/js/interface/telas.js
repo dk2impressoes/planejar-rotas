@@ -5,6 +5,7 @@ import { el, campo, botao, anunciar, escolha, recolhido, explicar, reais, anexar
 import { derivados, validarVeiculo } from '../dominio/combustivel.js';
 import { novaParada, novoViajante, novoId, modeloListaIndividual, separadorDaLista, chaveItemLista, TELA, ehSimples } from '../dominio/viagem.js';
 import { salvasDisponiveis, ordenar } from '../dominio/pessoas.js';
+import { CATEGORIAS_ALUGUEL, LOCADORAS, FONTES_ALUGUEL, CONSULTADO_EM, categoriaAluguel } from '../dominio/aluguel.js';
 import { FAIXAS, documentosDoViajante, idadeNaViagem, podeDirigirNaSaida, AVISO_FIXO } from '../dominio/documentos.js';
 import { EXPLICA } from './explicacoes.js';
 import { diasDaViagem, localParaUTC, dataValida, horaValida } from '../dominio/tempo.js';
@@ -254,6 +255,7 @@ export function telaCarro(ctx) {
     escolha({ id: 'v.categoria', explicacao: EXPLICA.veiculo, rotulo: 'Qual é o veículo?', opcoes: CATEGORIAS, valor: ve.categoria, erro: erros.categoria, aoMudar: mudar('categoria', true) }),
     ve.categoria === 'Automóvel com reboque' ? campo({ id: 'v.eixos', explicacao: EXPLICA.eixos, rotulo: 'Quantos eixos tem o conjunto (carro + reboque)?', tipo: 'number', valor: ve.eixos, erro: erros.eixos, ajuda: 'Cada eixo é um par de rodas. Carro com reboque comum: 3 eixos.', attrs: { inputmode: 'numeric' }, aoMudar: mudar('eixos') }) : null,
     ve.categoria === 'Utilitário' ? escolha({ id: 'v.rodagemDupla', explicacao: EXPLICA.rodagem, rotulo: 'As rodas traseiras são duplas (2 pneus de cada lado)?', opcoes: [{ valor: 'Não', texto: 'Não' }, { valor: 'Sim', texto: 'Sim' }], valor: ve.rodagemDupla || 'Não', erro: erros.rodagemDupla, aoMudar: mudar('rodagemDupla') }) : null,
+    blocoAluguel(ctx, mudar),
     escolha({ id: 'v.flex', explicacao: EXPLICA.flex, rotulo: 'O carro é flex (aceita etanol e gasolina)?', opcoes: [{ valor: 'Não', texto: 'Não' }, { valor: 'Sim', texto: 'Sim' }], valor: ve.flex, aoMudar: mudar('flex', true) }),
     escolha({ id: 'v.combustivel', explicacao: EXPLICA.combustivel, rotulo: ve.flex === 'Sim' ? 'Com qual combustível vai abastecer?' : 'Qual combustível ele usa?', opcoes: ve.flex === 'Sim' ? COMBUSTIVEIS.filter((c) => c.valor !== 'Diesel S10') : COMBUSTIVEIS, valor: ve.combustivel, erro: erros.combustivel, aoMudar: mudar('combustivel', true) }),
     ve.flex === 'Sim'
@@ -270,6 +272,24 @@ export function telaCarro(ctx) {
       campo({ id: 'v.reserva', explicacao: EXPLICA.reserva, rotulo: 'Reserva que quer guardar (% do tanque)', tipo: 'number', valor: ve.reserva, erro: erros.reserva, ajuda: 'Padrão: 15%. O app avisa antes de chegar nela.', aoMudar: mudar('reserva') }),
       campo({ id: 'v.perda', explicacao: EXPLICA.perda, rotulo: 'Carro carregado ou com bagageiro: quanto gasta a mais (%)', tipo: 'number', valor: ve.perda, erro: erros.perda, ajuda: 'Padrão: 0. É uma estimativa sua.', aoMudar: mudar('perda') }),
       ctx.precoAutomatico(v.origem) ? campoPrecoUltimo(ctx, mudar, false) : null));
+}
+
+// Carro de aluguel: categoria, diária cotada (opcional) e onde cotar. A estimativa aparece no resumo.
+function blocoAluguel(ctx, mudar) {
+  const { v, erros } = ctx;
+  const ve = v.veiculo;
+  const sim = ve.aluguel === 'Sim';
+  const cat = categoriaAluguel(ve.aluguelCategoria);
+  return el('div', {},
+    escolha({ id: 'v.aluguel', explicacao: EXPLICA.aluguel, rotulo: 'O veículo é alugado?', opcoes: [{ valor: 'Não', texto: 'Não' }, { valor: 'Sim', texto: 'Sim' }], valor: ve.aluguel || 'Não', aoMudar: mudar('aluguel', true) }),
+    sim ? el('div', { class: 'cartao' },
+      escolha({ id: 'v.aluguelCategoria', rotulo: 'Categoria do carro alugado', opcoes: CATEGORIAS_ALUGUEL.map((c) => ({ valor: c.valor, texto: c.texto })), valor: ve.aluguelCategoria, erro: erros.aluguelCategoria, aoMudar: mudar('aluguelCategoria', true) }),
+      cat ? el('p', { class: 'ajuda' }, `Diária de referência: de ${reais(cat.min)} a ${reais(cat.max)}, típica de ${reais(cat.tipica)} (pesquisa de ${CONSULTADO_EM.split('-').reverse().join('/')}; dezembro, janeiro e feriados costumam ser mais caros).`) : null,
+      campo({ id: 'v.aluguelDiaria', rotulo: 'Diária que você cotou (R$, opcional)', tipo: 'dinheiro', valor: ve.aluguelDiaria, erro: erros.aluguelDiaria,
+        ajuda: 'Se já cotou, informe o valor da diária para a estimativa ficar exata. Em branco, o app usa a diária típica.', aoMudar: mudar('aluguelDiaria') }),
+      el('p', { class: 'ajuda' }, 'Cotar agora: ', ...LOCADORAS.flatMap((l, i) => [i ? ' · ' : '', el('a', { href: l.url, target: '_blank', rel: 'noopener noreferrer' }, l.nome)])),
+      el('p', { class: 'nota-tecnica' }, 'Fontes da referência: ', ...FONTES_ALUGUEL.flatMap((f, i) => [i ? ' · ' : '', el('a', { href: f.url, target: '_blank', rel: 'noopener noreferrer' }, f.nome)])),
+      el('p', { class: 'ajuda' }, 'Dica: carro alugado costuma sair com o tanque cheio e deve voltar cheio. Para o consumo, veja o manual do modelo ou use 10 km por litro.')) : null);
 }
 
 // Preço do combustível no passo do carro: automático (ANP) quando existe; senão, obrigatório digitar.

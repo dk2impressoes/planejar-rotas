@@ -1,8 +1,8 @@
 {
-  "versao_app": "13.3.0",
+  "versao_app": "13.4.0",
   "versao_conjunto": "2026.12.02-f2929fc9ba90",
-  "cache_app": "app-v13.3.0-a3bf3ae147fe",
-  "gerado_em": "2026-12-02T00:39:35Z",
+  "cache_app": "app-v13.4.0-83ab9d8bc6b5",
+  "gerado_em": "2026-12-02T00:50:25Z",
   "arquivos": [
     {
       "caminho": "dados/anp.json",
@@ -157,8 +157,8 @@
     {
       "caminho": "js/app.js",
       "tipo": "app",
-      "tamanho": 63179,
-      "sha256": "de90acc5b78c6a2c5aff80608cb4df1e00f35f5b221c9daac98e503b8bfe11d0"
+      "tamanho": 68401,
+      "sha256": "6a938a977238b6586e115f25191931a2425a31c83bd47be1dc94108d4cc291cd"
     },
     {
       "caminho": "js/armazenamento/db.js",
@@ -169,20 +169,26 @@
     {
       "caminho": "js/armazenamento/exportacao.js",
       "tipo": "app",
-      "tamanho": 8909,
-      "sha256": "18788a59d10045ce6a44c23de31a282ee9446a27b413f9ce26ec274e815f97fe"
+      "tamanho": 8989,
+      "sha256": "94498421c1fcafd427b2b478b35836796b41260fddba3e52e8b2923f9b16ed16"
+    },
+    {
+      "caminho": "js/dominio/aluguel.js",
+      "tipo": "app",
+      "tamanho": 3639,
+      "sha256": "3952e58504fa3db05b7451058f5025887df05b72c8200e86db9508cff7a90571"
     },
     {
       "caminho": "js/dominio/calculo.js",
       "tipo": "app",
-      "tamanho": 19180,
-      "sha256": "3b1a0afa4a33e562d4327ad64e5828db1338cdf5feb2afb709e228927096a6a5"
+      "tamanho": 19901,
+      "sha256": "ab5b2ddf6e722c980d93c18f4465bb8bb9c2ab9eefc2aeaa011962be7cccae94"
     },
     {
       "caminho": "js/dominio/combustivel.js",
       "tipo": "app",
-      "tamanho": 13158,
-      "sha256": "ebdb67c657fcfc8f259784b6f079f080780facc3d01d32a634725f29e972e782"
+      "tamanho": 13228,
+      "sha256": "328d4e060726262c95f133bf81521c19393f39b07f5fad21d2dcee637a88bf81"
     },
     {
       "caminho": "js/dominio/comparacao.js",
@@ -247,8 +253,8 @@
     {
       "caminho": "js/dominio/viagem.js",
       "tipo": "app",
-      "tamanho": 13120,
-      "sha256": "f3556a20239f0c395204d4d5c7d0022c9a2304cec26a63e623da7f9661c1286b"
+      "tamanho": 13236,
+      "sha256": "59fc6fd9a3d26af9999cfe5ba8090c907ac7cde8c3572d21fefdd0a089777c22"
     },
     {
       "caminho": "js/interface/comparacao.js",
@@ -259,8 +265,8 @@
     {
       "caminho": "js/interface/compartilhar.js",
       "tipo": "app",
-      "tamanho": 9016,
-      "sha256": "3ddff09357a49b6a98157a35c9280cbad90643a3827a06718930e6f6183a5cfa"
+      "tamanho": 11873,
+      "sha256": "2263762d71d0cf1b3c26f0d1f705203287223be80bbfac53f2075d65a1a065ea"
     },
     {
       "caminho": "js/interface/datas.js",
@@ -277,26 +283,26 @@
     {
       "caminho": "js/interface/explicacoes.js",
       "tipo": "app",
-      "tamanho": 4617,
-      "sha256": "8b23d0b9f203c627a9d635c8324e7fbe45d53fa44d54208ba02a58aaa25507bb"
+      "tamanho": 4806,
+      "sha256": "3af061758d4651a98cbe570efdb9c1eb58694d37db7afcb6be80858bb4ebcaf9"
     },
     {
       "caminho": "js/interface/novidades.js",
       "tipo": "app",
-      "tamanho": 2976,
-      "sha256": "aad5f03c548fe63947d63cbe7b005ee719aadb5ca64780743d5cd6b048751a7e"
+      "tamanho": 3688,
+      "sha256": "fbef7763af166ca57bdedb26de817a073827a0870f5a0c880ec3f45fddaaeafb"
     },
     {
       "caminho": "js/interface/revisao.js",
       "tipo": "app",
-      "tamanho": 52749,
-      "sha256": "524739cbe4d1b4097535806fbe775a33c8788dfa19e06e7e4323174294fbe004"
+      "tamanho": 54111,
+      "sha256": "fe7931f332e71509ed98b6ac6a2af25d837c75833178d4f3148d132eacac895a"
     },
     {
       "caminho": "js/interface/telas.js",
       "tipo": "app",
-      "tamanho": 37938,
-      "sha256": "686c82e6347fea230e3e5204e3468eb2e5bade11dfa1a8b4675aaa734c831db0"
+      "tamanho": 40092,
+      "sha256": "aedaf6d47878da8edb4e21e6062802ef4bd31bc1ae20246b9cd800be8172117b"
     },
     {
       "caminho": "js/interface/termos.js",
@@ -308,7 +314,7 @@
       "caminho": "js/offline/preparacao.js",
       "tipo": "app",
       "tamanho": 7522,
-      "sha256": "f85900314d3dd331b57a5ff3933d66d22104ef3e79f728df78d50f64fa5470fe"
+      "sha256": "0ce9ae4cb957f81b70ee51fa601d0b5fe1b803d909cbd31b4b3a598d97ae9268"
     },
     {
       "caminho": "js/servicos/bases.js",

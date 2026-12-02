@@ -9,7 +9,7 @@ export const VEICULO_PADRAO = Object.freeze({
   categoria: 'Automóvel', combustivel: 'Gasolina comum', flex: 'Não',
   consumo: null, consumoEtanol: null, consumoGasolina: null,
   tanque: null, saida: 100, reserva: 15, perda: 0,
-  finalPlaca: '', eixos: 3, rodagemDupla: 'Não', precoUltimo: null, distanciaMaxima: null, margemKm: 0,
+  finalPlaca: '', eixos: 3, rodagemDupla: 'Não', aluguel: 'Não', aluguelCategoria: 'Econômico', aluguelDiaria: null, precoUltimo: null, distanciaMaxima: null, margemKm: 0,
 });
 
 const num = (v) => (v === '' || v === null || v === undefined ? NaN : Number(v));
