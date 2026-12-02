@@ -23,7 +23,7 @@ import { SITUACAO } from './dominio/situacao.js';
 import { preparar, FUNCIONA_OFFLINE, NAO_FUNCIONA_OFFLINE, VERSAO_APP } from './offline/preparacao.js';
 
 import { VERSAO_TERMOS, DATA_TERMOS, TERMOS, PRIVACIDADE, textoJuridico } from './interface/termos.js';
-import { NOVIDADES, novidadesDesde } from './interface/novidades.js';
+import { NOVIDADES, novidadesPendentes, assinaturaNota } from './interface/novidades.js';
 import { salvarPessoa, esquecerPessoa, viajanteDeSalva } from './dominio/pessoas.js';
 import { sugestoesAtivas, abrirSugestao } from './interface/sugestoes.js';
 export { VERSAO_TERMOS };
@@ -472,6 +472,7 @@ function vistaNovidades() {
     ...lista.flatMap((n) => [varias ? el('h2', {}, `Versão ${n.versao} (${isoParaBr(n.data)})`) : null, listaNovidades(n)]),
     botao('Continuar', async () => {
       await meta('versaoVista', VERSAO_APP);
+      await meta('novidadesVistas', assinaturaNota(NOVIDADES[0]));
       await seguirAbertura();
     }, { classe: 'largo' }));
 }
@@ -1204,9 +1205,10 @@ async function iniciar() {
   // Depois de uma atualização, a primeira tela mostra as novidades (só para quem já usava o app).
   const aceite = await meta('aceite');
   const versaoVista = await meta('versaoVista');
-  if (!aceite) await meta('versaoVista', VERSAO_APP); // primeiro uso: nada mudou para esta pessoa
-  else if (versaoVista !== VERSAO_APP && novidadesDesde(versaoVista, VERSAO_APP).length) {
-    estado.novidades = novidadesDesde(versaoVista, VERSAO_APP);
+  const pendentes = novidadesPendentes(versaoVista, await meta('novidadesVistas'), VERSAO_APP);
+  if (!aceite) { await meta('versaoVista', VERSAO_APP); await meta('novidadesVistas', assinaturaNota(NOVIDADES[0])); } // primeiro uso: nada mudou para esta pessoa
+  else if (pendentes.length) {
+    estado.novidades = pendentes;
     estado.vista = 'novidades';
     render({ trocaDeTela: true });
     return;

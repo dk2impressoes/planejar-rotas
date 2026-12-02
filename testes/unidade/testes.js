@@ -22,7 +22,7 @@ import { vistaComparacao } from '../../site/js/interface/comparacao.js';
 import { congelarSeTerminou, basesDaViagem, congelamentoValido } from '../../site/js/dominio/congelamento.js';
 import { textoDaRota, lerRotaCompartilhada, linkViagemCompleta, lerViagemCompartilhada } from '../../site/js/interface/compartilhar.js';
 import { modeloListaIndividual, separadorDaLista, migrarViagem, TELA, viagemConcluida, MODO, ehSimples, telasDoModo, telaPermitida } from '../../site/js/dominio/viagem.js';
-import { novidadesDesde, compararVersoes, NOVIDADES } from '../../site/js/interface/novidades.js';
+import { novidadesDesde, novidadesPendentes, assinaturaNota, compararVersoes, NOVIDADES } from '../../site/js/interface/novidades.js';
 import { salvarPessoa, esquecerPessoa, viajanteDeSalva, salvasDisponiveis } from '../../site/js/dominio/pessoas.js';
 import { resumoAlternativasTrechos } from '../../site/js/dominio/calculo.js';
 import { calcularAluguel, contarDiarias, validarAluguel, CATEGORIAS_ALUGUEL } from '../../site/js/dominio/aluguel.js';
@@ -920,13 +920,14 @@ teste('Novidades: a mais nova é a versão atual do app e as datas são válidas
   verdade(NOVIDADES.every((n) => /^\d{4}-\d{2}-\d{2}$/.test(n.data) && n.itens.length));
   verdade(NOVIDADES.every((n, i) => i === 0 || compararVersoes(NOVIDADES[i - 1].versao, n.versao) > 0), 'em ordem, da mais nova para a mais antiga');
 });
-teste('Novidades: mostra todas as versões depois da última vista', () => {
-  igual(novidadesDesde('13.0.0', '13.2.0').map((n) => n.versao).join(','), '13.2.0,13.1.0');
-  igual(novidadesDesde('13.2.0', '13.3.0').map((n) => n.versao).join(','), '13.3.0');
-  igual(novidadesDesde('13.1.0', '13.2.0').map((n) => n.versao).join(','), '13.2.0');
-  igual(novidadesDesde('13.2.0', '13.2.0').length, 0);
-  igual(novidadesDesde(undefined, VERSAO_APP).length, NOVIDADES.length);
+teste('Novidades: uma nota por dia; reaparece quando a nota do dia ganha itens', () => {
+  const atual = NOVIDADES[0];
+  igual(novidadesPendentes('13.0.0', undefined, VERSAO_APP).map((n) => n.versao).join(','), atual.versao);
+  igual(novidadesPendentes(VERSAO_APP, assinaturaNota(atual), VERSAO_APP).length, 0, 'já viu tudo');
+  igual(novidadesPendentes(VERSAO_APP, `${atual.versao}|${atual.data}|1`, VERSAO_APP).length, 1, 'nota ganhou itens');
+  igual(novidadesPendentes('13.7.0', undefined, VERSAO_APP).length, 1, 'quem viu a numeração antiga do mesmo dia');
   verdade(compararVersoes('13.10.0', '13.9.0') > 0);
+  igual(new Set(NOVIDADES.map((n) => n.data)).size, NOVIDADES.length, 'uma nota por dia');
 });
 
 // ---------- Pessoas salvas ----------
