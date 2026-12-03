@@ -6,6 +6,13 @@
 // Quem já viu a nota do dia vê de novo quando entram itens novos nela (ver novidadesPendentes).
 export const NOVIDADES = [
   {
+    versao: '13.9.0',
+    data: '2026-12-03',
+    itens: [
+      '🔄 Resumo sempre em dia: ao criar uma viagem, o custo, a distância e o tempo aparecem sozinhos no resumo assim que o caminho termina de ser calculado. Antes, ele podia ficar parado em "Calculando o caminho…" até você sair e voltar.',
+    ],
+  },
+  {
     versao: '13.8.0',
     data: '2026-12-02',
     itens: [

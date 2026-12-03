@@ -936,8 +936,8 @@ teste('Novidades: uma nota por dia; reaparece quando a nota do dia ganha itens',
   const atual = NOVIDADES[0];
   igual(novidadesPendentes('13.0.0', undefined, VERSAO_APP)[0].versao, atual.versao, 'a nota mais nova vem primeiro');
   igual(novidadesPendentes(VERSAO_APP, assinaturaNota(atual), VERSAO_APP).length, 0, 'já viu tudo');
-  igual(novidadesPendentes(VERSAO_APP, `${atual.versao}|${atual.data}|1`, VERSAO_APP).length, 1, 'nota ganhou itens');
-  igual(novidadesPendentes('13.7.0', undefined, VERSAO_APP).length, 1, 'quem viu a numeração antiga do mesmo dia');
+  igual(novidadesPendentes(VERSAO_APP, `${atual.versao}|${atual.data}|${atual.itens.length - 1}`, VERSAO_APP).length, 1, 'nota ganhou itens');
+  igual(novidadesPendentes(NOVIDADES[1].versao, undefined, VERSAO_APP).length, 1, 'quem viu a versão anterior vê só a nota nova');
   verdade(compararVersoes('13.10.0', '13.9.0') > 0);
   igual(new Set(NOVIDADES.map((n) => n.data)).size, NOVIDADES.length, 'uma nota por dia');
 });

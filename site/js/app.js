@@ -76,7 +76,7 @@ async function calcularRotas({ forcar = false, completar = false } = {}) {
   estado.controleRota = controle;
   estado.estadoRota = { calculando: true, mensagem: 'Buscando os caminhos…' };
   let calculou = false;
-  if (estado.vista === 'assistente') render();
+  if (['assistente', 'painel'].includes(estado.vista)) render(); // o resumo com botões também mostra o resultado
   const mensagens = [];
   for (const s of ['ida', 'volta']) {
     const pontos = pontosDaRota(v, s);
@@ -141,7 +141,7 @@ async function calcularRotas({ forcar = false, completar = false } = {}) {
   }).filter(Boolean);
   estado.estadoRota = mensagens.length ? { erro: true, mensagem: mensagens.join(' ') }
     : { mensagem: forcar || calculou ? `✔ Caminhos atualizados: ${resumo.join('; ')}.` : '' };
-  if (estado.vista === 'assistente') render();
+  if (['assistente', 'painel'].includes(estado.vista)) render(); // o resumo com botões também mostra o resultado
   return v;
 }
 
@@ -1306,8 +1306,8 @@ function montarMenu() {
 function indicadorConexao() {
   const n = document.getElementById('conexao');
   const atualizar = () => { n.textContent = online() ? '● Online' : '○ Sem internet'; };
-  addEventListener('online', () => { atualizar(); if (estado.vista === 'assistente') render(); });
-  addEventListener('offline', () => { atualizar(); if (estado.vista === 'assistente') render(); });
+  addEventListener('online', () => { atualizar(); if (['assistente', 'painel'].includes(estado.vista)) render(); });
+  addEventListener('offline', () => { atualizar(); if (['assistente', 'painel'].includes(estado.vista)) render(); });
   atualizar();
 }
 
