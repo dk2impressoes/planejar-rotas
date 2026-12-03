@@ -343,7 +343,7 @@ main, .menu, .aviso-versao { overflow-wrap: break-word; }
 .checklist .qtd { min-height: 40px; width: 100%; padding: 4px 8px; font: inherit; color: var(--texto); background: var(--fundo); border: 2px solid var(--borda); border-radius: var(--raio); }
 .excluir-item { color: var(--erro); background: transparent; border-color: transparent; }
 
-/* ---------- Nova tela (teste): painel com os números e um botão para cada assunto ---------- */
+/* ---------- Nova tela (padrão): painel com os números e um botão para cada assunto ---------- */
 .painel h1 { margin-bottom: 0; }
 .painel-numeros { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 12px 0 8px; }
 .painel-numeros > div { background: var(--cartao); border-radius: var(--raio); padding: 8px 12px; }
@@ -390,7 +390,7 @@ main, .menu, .aviso-versao { overflow-wrap: break-word; }
   }
 }
 
-/* ---------- Nova tela (teste): visual mais leve em todas as telas do app ---------- */
+/* ---------- Nova tela (padrão): visual mais leve em todas as telas do app ---------- */
 :root[data-nova] h1 { font-size: 1.45rem; }
 :root[data-nova] h2 { font-size: 1.15rem; }
 :root[data-nova] .botao { min-height: 44px; padding: 8px 14px; font-size: .95rem; border-radius: 10px; }
