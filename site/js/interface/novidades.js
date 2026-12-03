@@ -10,6 +10,9 @@ export const NOVIDADES = [
     data: '2026-12-03',
     itens: [
       '🔄 Resumo sempre em dia: ao criar uma viagem, o custo, a distância e o tempo aparecem sozinhos no resumo assim que o caminho termina de ser calculado. Antes, ele podia ficar parado em "Calculando o caminho…" até você sair e voltar.',
+      '📩 Viagem recebida entra sozinha: ao tocar no link de uma viagem, ela já fica salva em "Minhas viagens" e abre no resumo, sem perguntar. Abrir o mesmo link de novo não duplica a viagem. Se não quiser, toque em "Não quero esta viagem".',
+      '📡 Dados sempre novos: com o app aberto há tempo no celular, ele volta a buscar preços, pedágios e feriados quando você volta para ele (a cada 30 minutos, no máximo) e recalcula a viagem na hora, sem fechar e abrir.',
+      '⚡ Versão nova sem esperar: quando uma versão nova do app já foi baixada, ela entra sozinha assim que você sai do app. Na volta, já está atualizado.',
     ],
   },
   {

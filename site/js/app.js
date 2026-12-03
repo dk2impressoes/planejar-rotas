@@ -287,8 +287,10 @@ async function abrirBasesSalvas() {
 }
 
 /** Depois de abrir: busca as bases novas em segundo plano. Com sinal fraco, o app já está em uso. */
+let ultimaBuscaBases = 0;
 async function atualizarBasesEmSegundoPlano() {
   if (!online()) return;
+  ultimaBuscaBases = Date.now();
   const tinhaBases = Boolean(estado.bases);
   let mudou = !tinhaBases;
   try {
@@ -336,8 +338,8 @@ function vistaRotaCompartilhada() {
 const ehImportacaoDireta = (hash) => hash === '#importar' || hash.startsWith(PREFIXO_VIAGEM);
 
 // ---------- Viagem recebida: ver sem salvar ou salvar ----------
-async function salvarViagemRecebida(viagem) {
-  const copia = { ...viagem, id: novoId(), preparacao: { estado: 'não preparado', preparado_em: null, revisao: null } };
+async function salvarViagemRecebida(viagem, id = novoId()) {
+  const copia = { ...viagem, id, preparacao: { estado: 'não preparado', preparado_em: null, revisao: null } };
   const modo = (await meta('modo')) || 'online';
   await transacao([
     { store: 'viagens', valor: copia },
@@ -352,6 +354,48 @@ async function salvarViagemRecebida(viagem) {
   history.replaceState(null, '', location.pathname + location.search);
   abrirAssistente(telaDeAbertura(copia));
   anunciar('Viagem salva neste aparelho.');
+}
+
+// Marca curta do link recebido: o mesmo link aberto de novo reabre a viagem já salva, sem duplicar.
+function marcaDoLink(texto) {
+  let a = 0x811c9dc5, b = 0x9e3779b9;
+  for (let i = 0; i < texto.length; i++) { const c = texto.charCodeAt(i); a = Math.imul(a ^ c, 16777619); b = Math.imul(b ^ c, 2246822519); }
+  return `${(a >>> 0).toString(36)}${(b >>> 0).toString(36)}${texto.length.toString(36)}`;
+}
+
+// Link de viagem recebido: salva sozinho neste aparelho e abre. Um aviso permite desfazer.
+async function receberViagemAutomatica(viagem) {
+  const marca = marcaDoLink(location.hash);
+  const ja = (await listar('viagens')).find((x) => x.recebidaDoLink === marca);
+  if (ja) {
+    await meta('viagemAtual', ja.id);
+    Object.assign(estado, { viagem: ja, tentou: {}, estadoRota: {}, resumoCompleto: false, avisoRecebida: { id: ja.id, nova: false } });
+    history.replaceState(null, '', location.pathname + location.search);
+    abrirAssistente(telaDeAbertura(ja));
+    anunciar('Esta viagem recebida já estava salva neste aparelho.');
+    return;
+  }
+  const id = novoId();
+  estado.avisoRecebida = { id, nova: true };
+  estado.resumoCompleto = false;
+  await salvarViagemRecebida({ ...viagem, recebidaDoLink: marca }, id);
+}
+
+function avisoViagemRecebida() {
+  const a = estado.avisoRecebida;
+  if (!a || a.id !== estado.viagem?.id || estado.somenteVer) return null;
+  return el('div', { class: 'cartao destaque-mini nao-imprimir', role: 'status' },
+    el('p', {}, el('strong', {}, a.nova ? '📩 Viagem recebida e salva neste aparelho. ' : '📩 Esta viagem recebida já estava salva neste aparelho. '),
+      'Ela fica em "Minhas viagens".'),
+    el('div', { class: 'acoes' },
+      botao('Ok', () => { estado.avisoRecebida = null; render(); }, { classe: 'pequeno' }),
+      a.nova ? botao('Não quero esta viagem', async () => {
+        if (!confirm('Apagar a viagem recebida deste aparelho?')) return;
+        await remover('viagens', a.id);
+        Object.assign(estado, { viagem: null, avisoRecebida: null, vista: 'inicio' });
+        render({ trocaDeTela: true });
+        anunciar('A viagem recebida foi apagada.');
+      }, { classe: 'pequeno secundario' }) : null));
 }
 
 function verViagemRecebida(viagem) {
@@ -584,7 +628,7 @@ function vistaTermos() {
   const continuar = botao('Aceitar e começar', async () => {
     if (!marcado) { anunciar('Marque a caixa para continuar.'); return; }
     await meta('aceite', { versao: VERSAO_TERMOS, aceito_em: new Date().toISOString() });
-    if (ehImportacaoDireta(location.hash)) { estado.vista = 'importacao-direta'; render({ trocaDeTela: true }); return; }
+    if (ehImportacaoDireta(location.hash)) { await seguirAbertura(); return; } // link de viagem: entra sozinha
     if (!(await meta('modo'))) { estado.vista = 'modo'; render(); return; }
     if (estado.viagem) { abrirAssistente(telaDeAbertura(estado.viagem)); return; } // rascunho: reabre na mesma tela
     estado.vista = 'inicio';
@@ -820,7 +864,7 @@ function vistaAssistente() {
     mostrarPassos ? el('p', { class: 'progresso nao-imprimir' }, `Passo ${passo + 1} de ${contaPassos}${ehSimples(v) ? ' · só percurso e pedágio' : ''}`) : null,
     mostrarPassos ? el('progress', { max: contaPassos, value: passo + 1, class: 'nao-imprimir', 'aria-label': `Passo ${passo + 1} de ${contaPassos}` }) : null,
     ...cabecalho(estado.novaTela ? (n === TELA.PESSOAS ? (estado.parteTela5 === 'listas' ? 'O que levar' : 'Pessoas') : TITULOS_NOVA[n - 1]) : TITULOS[n - 1]),
-    estado.somenteVer ? avisoSomenteVer() : null,
+    estado.somenteVer ? avisoSomenteVer() : avisoViagemRecebida(),
     editando && !estado.novaTela ? el('p', { class: 'destaque-mini nao-imprimir', role: 'status' }, '✏️ Você está editando. Ao terminar, toque em "Concluir edição" para voltar ao resumo.') : null,
     conteudo, nav);
   if (tentou) raiz.addEventListener('change', () => render());
@@ -848,7 +892,7 @@ function vistaPainelApp() {
     minhasViagens: () => { estado.vista = 'inicio'; render({ trocaDeTela: true }); },
     dispensarRevisao: () => alterar((vv) => { vv.lembreteRevisaoVisto = true; }, { render: true }),
   });
-  return estado.somenteVer ? el('div', {}, avisoSomenteVer(), painel) : painel;
+  return estado.somenteVer ? el('div', {}, avisoSomenteVer(), painel) : el('div', {}, avisoViagemRecebida(), painel);
 }
 
 function vistaNovidadesVer() {
@@ -1340,6 +1384,18 @@ async function aplicarVersaoNova() {
   nova.postMessage('atualizar-agora');
 }
 
+// Atualização sem perguntar só quando não perde nada: fora de uma viagem recebida aberta só para ver e da preparação.
+const podeAtualizarSozinho = () => Boolean(registroSW?.waiting) && !pediuAtualizacao && !estado.somenteVer && estado.estadoPreparo !== 'preparando';
+
+// O app fica aberto por dias no celular: ao voltar para ele ou a internet voltar, busca os dados de novo
+// (preços, pedágios, feriados) se a última busca tem mais de 30 minutos, e a viagem é recalculada na hora.
+function buscarDadosDeTemposEmTempos() {
+  const talvez = () => { if (!document.hidden && Date.now() - ultimaBuscaBases > 30 * 60000) atualizarBasesEmSegundoPlano(); };
+  document.addEventListener('visibilitychange', talvez);
+  addEventListener('online', talvez);
+  setInterval(talvez, 10 * 60000);
+}
+
 function registrarServiceWorker() {
   if (!('serviceWorker' in navigator)) return;
   const aviso = (reg) => {
@@ -1370,7 +1426,11 @@ function registrarServiceWorker() {
     });
     // Procura versão nova de tempos em tempos e quando o app volta a ficar visível.
     setInterval(() => reg.update().catch(() => {}), 30 * 60000);
-    document.addEventListener('visibilitychange', () => { if (!document.hidden) reg.update().catch(() => {}); });
+    document.addEventListener('visibilitychange', () => {
+      // Saiu do app com uma versão nova já baixada: aplica agora, sem perguntar. Ao voltar, já está atualizado.
+      if (document.hidden) { if (podeAtualizarSozinho()) aplicarVersaoNova(); return; }
+      reg.update().catch(() => {});
+    });
   }).catch(() => {});
 }
 
@@ -1427,6 +1487,7 @@ async function iniciar() {
   const idAtual = await meta('viagemAtual');
   if (idAtual) estado.viagem = (await obter('viagens', idAtual)) || null;
   atualizarBasesEmSegundoPlano();
+  buscarDadosDeTemposEmTempos();
   if (location.hash.startsWith(PREFIXO_VIAGEM)) {
     try { estado.viagemRecebida = await lerViagemCompartilhada(location.hash); }
     catch { estado.erroViagemRecebida = 'Não foi possível abrir o link. Se você recebeu um arquivo, escolha-o abaixo.'; }
@@ -1449,7 +1510,9 @@ async function iniciar() {
 async function seguirAbertura() {
   const aceite = await meta('aceite');
   if (!aceite || aceite.versao !== VERSAO_TERMOS) { estado.vista = 'termos'; estado.termosAtualizados = Boolean(aceite); }
-  else if (ehImportacaoDireta(location.hash)) estado.vista = 'importacao-direta';
+  else if (ehImportacaoDireta(location.hash) && estado.viagemRecebida) { // link de viagem: entra sozinha
+    try { await receberViagemAutomatica(estado.viagemRecebida); return; } catch { estado.vista = 'importacao-direta'; }
+  } else if (ehImportacaoDireta(location.hash)) estado.vista = 'importacao-direta';
   else if (!(await meta('modo'))) estado.vista = 'modo';
   else if (estado.viagem && viagemConcluida(estado.viagem)) estado.vista = 'menu'; // viagem já terminou: abre no Menu
   else if (estado.viagem) { abrirAssistente(telaDeAbertura(estado.viagem)); return; } // rascunho: reabre na mesma tela

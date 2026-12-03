@@ -1,8 +1,8 @@
 {
   "versao_app": "13.9.0",
   "versao_conjunto": "2026.12.03-f7daa0813b14",
-  "cache_app": "app-v13.9.0-18b3f706394f",
-  "gerado_em": "2026-12-03T18:33:42Z",
+  "cache_app": "app-v13.9.0-ffd0bc1a52a9",
+  "gerado_em": "2026-12-03T23:22:42Z",
   "arquivos": [
     {
       "caminho": "dados/anp.json",
@@ -157,8 +157,8 @@
     {
       "caminho": "js/app.js",
       "tipo": "app",
-      "tamanho": 88617,
-      "sha256": "cdf4b925566736219f7d2129229ee6ca511c745ad193de2d8ec7c2ee97c53db0"
+      "tamanho": 92166,
+      "sha256": "5435be6bb97bde855bb42370f7b461f097ce0dd6f01573cec3e29ed79c02cbc3"
     },
     {
       "caminho": "js/armazenamento/db.js",
@@ -169,8 +169,8 @@
     {
       "caminho": "js/armazenamento/exportacao.js",
       "tipo": "app",
-      "tamanho": 9024,
-      "sha256": "c2f54368300e0151daf0e48e99bcbf195d2141d40963025072fe90aabf7e83ed"
+      "tamanho": 9049,
+      "sha256": "60ac84520e4e5d6e4aef4949101a803b46021f59c3a6cad9f0dbf24ddd26270c"
     },
     {
       "caminho": "js/dominio/aluguel.js",
@@ -289,8 +289,8 @@
     {
       "caminho": "js/interface/novidades.js",
       "tipo": "app",
-      "tamanho": 8458,
-      "sha256": "f2ee0fbcd630f20489fb7e6659ad56b67ea7125166b2c2e4ce1c2cb9d3ce2907"
+      "tamanho": 9105,
+      "sha256": "f7853cf676407336b05eb93fba3a67cb668935cc1b1b610ed53353ab1ee69acd"
     },
     {
       "caminho": "js/interface/painel.js",

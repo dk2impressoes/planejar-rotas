@@ -39,7 +39,7 @@ export const ESQUEMA_VIAGEM = {
   type: 'object', required: ['id', 'versao_esquema', 'datas'],
   properties: {
     id: txt(60), versao_esquema: { type: 'integer', minimum: 1, maximum: VERSAO_ESQUEMA }, criado_em: txt(40), atualizado_em: txt(40),
-    revisao: { type: 'integer', minimum: 0 }, tela: { type: 'integer', minimum: 1, maximum: 6 }, nome: txt(80),
+    revisao: { type: 'integer', minimum: 0 }, tela: { type: 'integer', minimum: 1, maximum: 6 }, nome: txt(80), recebidaDoLink: txt(40),
     datas: { type: 'object', properties: { ida: dataHora, volta: dataHora } },
     origem: lugar, destino: lugar,
     paradas: { type: 'object', properties: { ida: { type: 'array', maxItems: 30, items: parada }, volta: { type: 'array', maxItems: 30, items: parada } } },
