@@ -1,0 +1,15 @@
+// © 2026 Grupo DK² — Planejar Rotas com Checklist. Forjada para programar o futuro.
+// Publica o app em https://grupodk2.com.br/rotas/app/ num Worker SEPARADO do site da empresa.
+// O Worker só responde por /rotas/app/*: o resto do domínio (site do Grupo DK², /kam/) continua no Worker
+// "damp-heart-8280" e nunca é tocado por esta publicação.
+// Quem publica: o workflow publicar.yml, com o segredo CLOUDFLARE_API_TOKEN do repositório (ver LEIA-ME).
+// A pasta abaixo é montada pelo workflow: cópia de site/ (sem baixar/) em publicar-cloudflare/rotas/app/.
+{
+  "name": "planejar-rotas",
+  "account_id": "bfcc229c2b0b486eb9b4bc72cea7c91b",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": false,
+  "send_metrics": false,
+  "routes": [{ "pattern": "grupodk2.com.br/rotas/app/*", "zone_name": "grupodk2.com.br" }],
+  "assets": { "directory": "../publicar-cloudflare" }
+}

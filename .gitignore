@@ -16,3 +16,4 @@ android-twa/*.apk
 android-twa/*.aab
 android-twa/*.idsig
 android-twa/local.properties
+publicar-cloudflare/
