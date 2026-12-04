@@ -1,0 +1,63 @@
+{
+    "packageId":  "io.github.dk2impressoes.planejarrotas",
+    "host":  "dk2impressoes.github.io",
+    "name":  "Planejar Rotas com Checklist",
+    "launcherName":  "Planejar Rotas",
+    "display":  "standalone",
+    "themeColor":  "#0b5d4b",
+    "themeColorDark":  "#0b5d4b",
+    "navigationColor":  "#0b5d4b",
+    "navigationColorDark":  "#0b5d4b",
+    "navigationDividerColor":  "#0b5d4b",
+    "navigationDividerColorDark":  "#0b5d4b",
+    "backgroundColor":  "#ffffff",
+    "enableNotifications":  false,
+    "startUrl":  "/planejar-rotas/",
+    "iconUrl":  "https://dk2impressoes.github.io/planejar-rotas/icons/icon-512.png",
+    "maskableIconUrl":  "https://dk2impressoes.github.io/planejar-rotas/icons/icon-maskable-512.png",
+    "splashScreenFadeOutDuration":  300,
+    "signingKey":  {
+                       "path":  "../chave-apk-teste/planejar-rotas-teste.keystore",
+                       "alias":  "planejar-rotas"
+                   },
+    "appVersionName":  "13.9.0",
+    "appVersionCode":  130900,
+    "shortcuts":  [
+
+                  ],
+    "generatorApp":  "bubblewrap-cli",
+    "webManifestUrl":  "https://dk2impressoes.github.io/planejar-rotas/manifest.webmanifest",
+    "fallbackType":  "customtabs",
+    "features":  {
+
+                 },
+    "alphaDependencies":  {
+                              "enabled":  false
+                          },
+    "enableSiteSettingsShortcut":  true,
+    "isChromeOSOnly":  false,
+    "isMetaQuest":  false,
+    "fullScopeUrl":  "https://dk2impressoes.github.io/planejar-rotas/",
+    "minSdkVersion":  24,
+    "orientation":  "default",
+    "fingerprints":  [
+
+                     ],
+    "additionalTrustedOrigins":  [
+
+                                 ],
+    "retainedBundles":  [
+
+                        ],
+    "protocolHandlers":  [
+
+                         ],
+    "fileHandlers":  [
+
+                     ],
+    "launchHandlerClientMode":  "navigate-existing",
+    "displayOverride":  [
+
+                        ],
+    "appVersion":  "13.9.0"
+}

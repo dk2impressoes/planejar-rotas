@@ -3,3 +3,16 @@ site/dados/*.tmp
 __pycache__/
 node_modules/
 .claude/
+
+# Chave de assinatura do APK e a senha: nunca vão para o GitHub
+chave-apk-teste/
+*.keystore
+*.jks
+# Projeto Android gerado pelo Bubblewrap (só a configuração entra no repositório)
+android-twa/app/build/
+android-twa/build/
+android-twa/.gradle/
+android-twa/*.apk
+android-twa/*.aab
+android-twa/*.idsig
+android-twa/local.properties
