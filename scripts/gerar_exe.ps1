@@ -37,8 +37,18 @@ try {
   $csc = Join-Path $env:WINDIR 'Microsoft.NET\Framework64\v4.0.30319\csc.exe'
   if (-not (Test-Path $csc)) { $csc = Join-Path $env:WINDIR 'Microsoft.NET\Framework\v4.0.30319\csc.exe' }
   New-Item -ItemType Directory -Force (Split-Path $Saida) | Out-Null
-  & $csc /nologo /target:winexe /optimize+ /codepage:65001 "/out:$Saida" "/win32icon:$ico" "/resource:$zip,app.zip" `
+  # As bibliotecas do WebView2 (janela própria) vão dentro do .exe; o programa as grava na pasta dele.
+  $wv2 = Join-Path $raiz 'instalador-exe\webview2'
+  $recursos = @(
+    "/resource:$wv2\Microsoft.Web.WebView2.Core.dll,wv2/Microsoft.Web.WebView2.Core.dll",
+    "/resource:$wv2\Microsoft.Web.WebView2.WinForms.dll,wv2/Microsoft.Web.WebView2.WinForms.dll",
+    "/resource:$wv2\WebView2Loader-x64.dll,wv2/WebView2Loader-x64.dll",
+    "/resource:$wv2\WebView2Loader-x86.dll,wv2/WebView2Loader-x86.dll",
+    "/resource:$wv2\WebView2Loader-arm64.dll,wv2/WebView2Loader-arm64.dll",
+    "/resource:$wv2\LICENCA-MICROSOFT.txt,wv2/LICENCA-WEBVIEW2.txt")
+  & $csc /nologo /target:winexe /optimize+ /codepage:65001 "/out:$Saida" "/win32icon:$ico" "/resource:$zip,app.zip" @recursos `
     /r:System.IO.Compression.dll /r:System.IO.Compression.FileSystem.dll /r:System.Windows.Forms.dll /r:System.Web.Extensions.dll `
+    /r:System.Drawing.dll "/r:$wv2\Microsoft.Web.WebView2.Core.dll" "/r:$wv2\Microsoft.Web.WebView2.WinForms.dll" `
     (Join-Path $raiz 'instalador-exe\PlanejarRotas.cs')
   if ($LASTEXITCODE -ne 0 -or -not (Test-Path $Saida)) { throw 'O programa .exe não foi gerado.' }
   "Gerado: $Saida ({0:N0} KB)" -f ((Get-Item $Saida).Length / 1KB)
