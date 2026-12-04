@@ -239,6 +239,9 @@ static class PlanejarRotas
             PararServidor();
             for (int i = 0; i < 40 && ServidorRespondendo(); i++) Thread.Sleep(500);
         }
+        // Quem usava a versão anterior (sem janela própria) já tem o registro de atualização e ainda não tem a pasta da janela.
+        // Conferido antes de Atualizar(), que cria o registro numa instalação nova.
+        bool vinhaDaAnterior = !Directory.Exists(PastaJanela) && File.Exists(Path.Combine(Pasta, "atualizacao.log"));
         Atualizar();
         var servidor = new Servidor(PastaApp, Porta);
         bool ligou = false;
@@ -254,7 +257,7 @@ static class PlanejarRotas
         {
             GravarBibliotecas();
             RegistrarProtocolo();
-            abriuJanela = MostrarJanela(viagem);
+            abriuJanela = MostrarJanela(viagem, vinhaDaAnterior);
         }
         catch (Exception e) { Registro(Path.Combine(Pasta, "atualizacao.log"), "janela própria indisponível, abrindo no navegador: " + e.Message); }
         if (!abriuJanela)
@@ -285,13 +288,12 @@ static class PlanejarRotas
 
     // Separado para o Windows só carregar o WebView2 aqui (depois de gravar as bibliotecas).
     [MethodImpl(MethodImplOptions.NoInlining)]
-    static bool MostrarJanela(string viagem)
+    static bool MostrarJanela(string viagem, bool vinhaDaAnterior)
     {
         string versaoMotor;
         try { versaoMotor = CoreWebView2Environment.GetAvailableBrowserVersionString(); } catch { versaoMotor = null; }
         if (string.IsNullOrEmpty(versaoMotor)) return false;
         // Quem usava a versão anterior tem as viagens no Edge: avisa uma vez como trazê-las.
-        bool vinhaDaAnterior = !Directory.Exists(PastaJanela) && File.Exists(Path.Combine(Pasta, "atualizacao.log"));
         Directory.CreateDirectory(PastaJanela);
         Application.EnableVisualStyles();
         janela = new Janela(Endereco + (viagem ?? ""), PastaJanela, Icon.ExtractAssociatedIcon(ExeInstalado));
