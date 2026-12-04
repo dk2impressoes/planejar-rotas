@@ -4,7 +4,12 @@ import { pontosDaRota, novaViagem } from '../dominio/viagem.js';
 import { urlGoogleMaps } from './revisao.js';
 import { isoParaBr } from './datas.js';
 
-export const SITE_APP = 'https://dk2impressoes.github.io/planejar-rotas/';
+// Endereços onde o app está publicado. Os links de viagem apontam para o endereço em uso, para a viagem
+// abrir onde ficam as outras (cada endereço guarda as suas). Fora deles (programa do Windows, testes), o primeiro da lista
+// que segue sendo o oficial.
+export const ENDERECOS_PUBLICADOS = ['https://dk2impressoes.github.io/planejar-rotas/', 'https://grupodk2.com.br/rotas/app/'];
+const enderecoAtual = typeof location === 'object' ? location.origin + location.pathname.replace(/[^/]*$/, '') : '';
+export const SITE_APP = ENDERECOS_PUBLICADOS.includes(enderecoAtual) ? enderecoAtual : ENDERECOS_PUBLICADOS[0];
 export const PREFIXO_ROTA = '#rota=';
 export const PREFIXO_VIAGEM = '#viagem=';
 export const LINK_IMPORTAR = SITE_APP + '#importar';

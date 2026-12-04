@@ -6,6 +6,16 @@
 // Quem já viu a nota do dia vê de novo quando entram itens novos nela (ver novidadesPendentes).
 export const NOVIDADES = [
   {
+    versao: '13.10.0',
+    data: '2026-12-04',
+    itens: [
+      '🌐 Novo endereço: o app também abre em grupodk2.com.br/rotas/app/, no site do Grupo DK². O endereço antigo continua funcionando. Cada endereço guarda as próprias viagens: para levá-las de um para o outro, use Configurações e ajuda > Salvar, importar ou restaurar.',
+      '🔗 Links de viagem no endereço certo: a viagem enviada pelo WhatsApp abre no mesmo endereço em que você usa o app.',
+      '📱 App para Android (teste): o arquivo para instalar no celular foi refeito. Quem tinha o anterior precisa desinstalar antes; as viagens continuam no Chrome.',
+      '💻 Programa do Windows na janela própria: abre sem barra de endereço e recebe os links de viagem. Quem usava o anterior recebe o passo a passo para trazer as viagens.',
+    ],
+  },
+  {
     versao: '13.9.0',
     data: '2026-12-03',
     itens: [
