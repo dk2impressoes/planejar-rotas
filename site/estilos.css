@@ -35,8 +35,11 @@ a { color: var(--primaria); }
 .pular:focus { left: 8px; top: 8px; background: var(--fundo); padding: 8px; z-index: 10; }
 .invisivel { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
-.topo { display: flex; align-items: center; gap: 12px; padding: 8px 16px; border-bottom: 1px solid var(--borda); position: relative; flex-wrap: wrap; }
-.marca { font-weight: 700; margin: 0; flex: 1; }
+/* Topo em três colunas: botão do site à esquerda, título no centro da página, conexão e Menu à direita. */
+.topo { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 12px; padding: 8px 16px; border-bottom: 1px solid var(--borda); position: relative; }
+.topo > .voltar-site { justify-self: start; }
+.marca { font-weight: 700; margin: 0; grid-column: 2; justify-content: center; text-align: center; }
+.topo-direita { grid-column: 3; justify-self: end; display: flex; align-items: center; gap: 12px; }
 .conexao { margin: 0; color: var(--suave); font-size: .9rem; }
 .botao.voltar-site { text-decoration: none; white-space: nowrap; margin: 0; background: var(--destaque); border-color: var(--destaque); color: var(--destaque-texto); font-weight: 700; box-shadow: 0 2px 6px rgba(0,0,0,.25); }
 .botao.voltar-site:hover { filter: brightness(1.1); }
@@ -428,6 +431,10 @@ main, .menu, .aviso-versao { overflow-wrap: break-word; }
   main { padding: 12px; }
   .topo { padding: 8px 12px; gap: 8px; }
   .marca { font-size: .95rem; }
+  .topo-direita { gap: 8px; }
+  .botao.voltar-site { padding: 6px 8px; font-size: .85rem; }
+  .marca .marca-logo { width: 24px; height: 24px; }
+  .marca { gap: 6px; }
   .conexao { font-size: .8rem; }
   .voltar-site .so-largo { display: none; }
   .conexao .so-largo { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
