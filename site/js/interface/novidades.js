@@ -13,6 +13,8 @@ export const NOVIDADES = [
       '🔗 Links de viagem no endereço certo: a viagem enviada pelo WhatsApp abre no mesmo endereço em que você usa o app.',
       '📱 App para Android (teste): o arquivo para instalar no celular foi refeito. Quem tinha o anterior precisa desinstalar antes; as viagens continuam no Chrome.',
       '💻 Programa do Windows na janela própria: abre sem barra de endereço e recebe os links de viagem. Quem usava o anterior recebe o passo a passo para trazer as viagens.',
+      '🏠 Botão para o site do Grupo DK² no Menu: no navegador, volta ao site; no app do celular e no programa do Windows, abre o site sem sair do app.',
+      '📐 Menu alinhado na tela do celular.',
     ],
   },
   {

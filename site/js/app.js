@@ -1149,7 +1149,18 @@ const ITENS_MENU = [
   ['Histórico Gastos de Viagens', () => { estado.vista = 'comparar'; }],
   ['Guia (hospedagem, passeios e compras)', () => { estado.vista = 'guia'; estado.avisoGuia = ''; }],
   ['Configurações e ajuda', () => { estado.vista = 'configuracoes'; }],
+  [emAplicativo() ? '🌐 Abrir o site do Grupo DK²' : '← Voltar ao site do Grupo DK²', () => { abrirSiteDK2(); return true; }],
 ];
+// Site do Grupo DK². No navegador, o app volta para o site na mesma aba; no APK e no programa do Windows, o site
+// abre no navegador (o programa e o APK só mostram o app).
+const SITE_DK2 = 'https://grupodk2.com.br/';
+function emAplicativo() {
+  return matchMedia('(display-mode: standalone)').matches || (location.hostname === 'localhost' && location.port === '47800');
+}
+function abrirSiteDK2() {
+  if (emAplicativo()) window.open(SITE_DK2, '_blank', 'noopener');
+  else location.href = SITE_DK2;
+}
 const executarItemMenu = (acao) => { if (!acao()) render({ trocaDeTela: true }); };
 
 // Cores do app: as atuais do site ou as novas, neutras (acompanham o modo claro ou escuro do aparelho).
