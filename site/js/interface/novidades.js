@@ -16,7 +16,7 @@ export const NOVIDADES = [
       '🏠 Botão para o site do Grupo DK² no Menu: no navegador, volta ao site; no app do celular e no programa do Windows, abre o site sem sair do app.',
       '📐 Menu alinhado na tela do celular.',
       '🚚 Endereço novo de vez: quem abrir o endereço antigo (dk2impressoes.github.io) é levado sozinho para grupodk2.com.br/rotas/app/, e as viagens, as pessoas salvas e as preferências vão junto, sem precisar salvar arquivo.',
-      '⬅ Botão "Site do Grupo DK²" no topo da tela, no navegador: um toque e você volta ao site.',
+      '⬅ Botão laranja "Site do Grupo DK²" no canto de cima, à esquerda, no navegador: um toque e você volta ao site.',
       '⚡ Atualiza sozinho: quando sai uma versão nova, o app troca sem perguntar, num momento em que você não está digitando. Depois, mostra o que mudou.',
     ],
   },

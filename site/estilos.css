@@ -2,6 +2,7 @@
 :root {
   --fundo: #ffffff; --texto: #1b1f1e; --suave: #4a5452; --borda: #b9c3c0; --cartao: #f4f7f6;
   --primaria: #0b5d4b; --primaria-texto: #ffffff; --foco: #1a56db;
+  --destaque: #b54708; --destaque-texto: #ffffff;
   --ok: #0f6b2f; --estimado: #6b4e00; --aviso-fundo: #fff4d6; --erro: #a4161a; --erro-fundo: #fde8e8; --manual: #3d3a8c;
   --raio: 10px;
   color-scheme: light dark;
@@ -9,13 +10,13 @@
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     --fundo: #121615; --texto: #e8eeec; --suave: #b2bdb9; --borda: #4a5653; --cartao: #1c2321;
-    --primaria: #5fd0b0; --primaria-texto: #08211b; --foco: #8ab4ff;
+    --primaria: #5fd0b0; --primaria-texto: #08211b; --foco: #8ab4ff; --destaque: #ffb547; --destaque-texto: #1b1200;
     --ok: #7bdc9b; --estimado: #f0c860; --aviso-fundo: #3a3016; --erro: #ff8a8a; --erro-fundo: #3a1a1a; --manual: #b8b4ff;
   }
 }
 :root[data-theme="dark"] {
   --fundo: #121615; --texto: #e8eeec; --suave: #b2bdb9; --borda: #4a5653; --cartao: #1c2321;
-  --primaria: #5fd0b0; --primaria-texto: #08211b; --foco: #8ab4ff;
+  --primaria: #5fd0b0; --primaria-texto: #08211b; --foco: #8ab4ff; --destaque: #ffb547; --destaque-texto: #1b1200;
   --ok: #7bdc9b; --estimado: #f0c860; --aviso-fundo: #3a3016; --erro: #ff8a8a; --erro-fundo: #3a1a1a; --manual: #b8b4ff;
 }
 * { box-sizing: border-box; }
@@ -37,7 +38,8 @@ a { color: var(--primaria); }
 .topo { display: flex; align-items: center; gap: 12px; padding: 8px 16px; border-bottom: 1px solid var(--borda); position: relative; flex-wrap: wrap; }
 .marca { font-weight: 700; margin: 0; flex: 1; }
 .conexao { margin: 0; color: var(--suave); font-size: .9rem; }
-.voltar-site { text-decoration: none; white-space: nowrap; }
+.botao.voltar-site { text-decoration: none; white-space: nowrap; margin: 0; background: var(--destaque); border-color: var(--destaque); color: var(--destaque-texto); font-weight: 700; box-shadow: 0 2px 6px rgba(0,0,0,.25); }
+.botao.voltar-site:hover { filter: brightness(1.1); }
 .menu { position: absolute; right: 16px; top: 100%; list-style: none; margin: 4px 0 0; padding: 8px; background: var(--fundo); border: 1px solid var(--borda); border-radius: var(--raio); z-index: 5; min-width: 260px; box-shadow: 0 4px 16px rgba(0,0,0,.15); }
 .item-menu { width: 100%; text-align: left; margin: 2px 0; background: transparent; color: var(--texto); border: none; }
 .item-menu:hover { background: var(--cartao); }
