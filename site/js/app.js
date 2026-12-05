@@ -26,6 +26,7 @@ import { preparar, FUNCIONA_OFFLINE, NAO_FUNCIONA_OFFLINE, VERSAO_APP } from './
 import { VERSAO_TERMOS, DATA_TERMOS, TERMOS, PRIVACIDADE, textoJuridico } from './interface/termos.js';
 import { NOVIDADES, novidadesPendentes, assinaturaNota } from './interface/novidades.js';
 import { salvarPessoa, esquecerPessoa, viajanteDeSalva, ordenar } from './dominio/pessoas.js';
+import { deveMudar, linkDaMudanca, lerMudanca, viagensParaGravar, juntarPessoas, ENDERECO_NOVO, ENDERECO_ANTIGO_FICAR, PREFIXO_MUDANCA } from './interface/mudanca.js';
 import { FAIXAS } from './dominio/documentos.js';
 import { sugestoesAtivas, abrirSugestao } from './interface/sugestoes.js';
 export { VERSAO_TERMOS };
@@ -1339,6 +1340,8 @@ function vistaMenu() {
 }
 
 function montarMenu() {
+  // Botão fixo no topo para voltar ao site do Grupo DK² (só no navegador; no APK e no programa do Windows fica no Menu).
+  if (emAplicativo()) document.getElementById('voltar-site')?.remove();
   const botaoMenu = document.getElementById('menu-botao');
   const menu = document.getElementById('menu');
   for (const [texto, acao] of ITENS_MENU) {
@@ -1360,20 +1363,24 @@ function montarMenu() {
 
 function indicadorConexao() {
   const n = document.getElementById('conexao');
-  const atualizar = () => { n.textContent = online() ? '● Online' : '○ Sem internet'; };
+  // No celular fica só a bolinha (o texto aparece para leitores de tela e em telas largas).
+  const atualizar = () => {
+    const ligado = online();
+    n.replaceChildren(ligado ? '●' : '○', el('span', { class: 'so-largo' }, ligado ? ' Online' : ' Sem internet'));
+    n.title = ligado ? 'Online' : 'Sem internet';
+  };
   addEventListener('online', () => { atualizar(); if (['assistente', 'painel'].includes(estado.vista)) render(); });
   addEventListener('offline', () => { atualizar(); if (['assistente', 'painel'].includes(estado.vista)) render(); });
   atualizar();
 }
 
-// Versão nova do app: avisa e deixa a pessoa atualizar quando quiser (Seção 13: nunca no meio do preenchimento
-// sem ela pedir). Sem o aviso, quem deixa a aba aberta continuaria vendo a versão antiga indefinidamente.
+// Versão nova do app: entra sozinha, sem perguntar, num momento em que não perde nada (nada sendo digitado, rascunho
+// gravado). Depois de recarregar, a tela "O app foi atualizado!" mostra o que mudou.
 let registroSW = null;
 let pediuAtualizacao = false;
-let versaoAdiada = null;
 
 /** Aguarda a gravação do rascunho antes de ativar a nova versão. */
-async function aplicarVersaoNova() {
+async function aplicarVersaoNova({ sozinho = false } = {}) {
   if (pediuAtualizacao) return;
   const nova = registroSW?.waiting;
   if (!nova) {
@@ -1387,7 +1394,7 @@ async function aplicarVersaoNova() {
     const texto = 'A viagem ainda não foi salva. Volte, salve o rascunho e tente atualizar novamente.';
     const mensagem = document.getElementById('estado-atualizacao-app');
     if (mensagem) mensagem.textContent = texto;
-    anunciar(texto);
+    if (!sozinho) anunciar(texto); // na atualização automática, só tenta de novo mais tarde
     return;
   }
   const mensagem = document.getElementById('estado-atualizacao-app');
@@ -1397,6 +1404,11 @@ async function aplicarVersaoNova() {
 
 // Atualização sem perguntar só quando não perde nada: fora de uma viagem recebida aberta só para ver e da preparação.
 const podeAtualizarSozinho = () => Boolean(registroSW?.waiting) && !pediuAtualizacao && !estado.somenteVer && estado.estadoPreparo !== 'preparando';
+// Alguém digitando num campo ou com uma janela aberta: espera terminar para não perder o que está na tela.
+const ocupado = () => !document.hidden && (document.activeElement?.matches?.('input, textarea, select, [contenteditable="true"]') || Boolean(document.querySelector('dialog[open]')));
+function atualizarSozinho() {
+  if (podeAtualizarSozinho() && !ocupado()) aplicarVersaoNova({ sozinho: true });
+}
 
 // O app fica aberto por dias no celular: ao voltar para ele ou a internet voltar, busca os dados de novo
 // (preços, pedágios, feriados) se a última busca tem mais de 30 minutos, e a viagem é recalculada na hora.
@@ -1409,37 +1421,23 @@ function buscarDadosDeTemposEmTempos() {
 
 function registrarServiceWorker() {
   if (!('serviceWorker' in navigator)) return;
-  const aviso = (reg) => {
-    const nova = reg.waiting;
-    if (!nova || nova === versaoAdiada || document.getElementById('aviso-versao')) return;
-    const caixa = el('dialog', { id: 'aviso-versao', class: 'aviso-versao nao-imprimir', 'aria-labelledby': 'titulo-atualizacao-app' },
-      el('h2', { id: 'titulo-atualizacao-app' }, 'Atualização disponível'),
-      el('p', { id: 'estado-atualizacao-app', role: 'status' }, 'A nova versão já foi baixada. Atualize para usar as melhorias.'),
-      el('div', { class: 'aviso-versao-acoes' },
-        botao('Atualizar agora', aplicarVersaoNova, { classe: 'largo' }),
-        botao('Agora não', () => caixa.close(), { classe: 'secundario' })));
-    caixa.addEventListener('close', () => {
-      versaoAdiada = nova;
-      caixa.remove();
-    }, { once: true });
-    document.body.append(caixa);
-    caixa.showModal();
-  };
   navigator.serviceWorker.addEventListener('controllerchange', () => { if (pediuAtualizacao) location.reload(); });
   navigator.serviceWorker.register('sw.js').then((reg) => {
     registroSW = reg;
-    if (reg.waiting && navigator.serviceWorker.controller) aviso(reg);
+    if (reg.waiting && navigator.serviceWorker.controller) atualizarSozinho();
     reg.addEventListener('updatefound', () => {
       const novo = reg.installing;
       novo?.addEventListener('statechange', () => {
-        if (novo.state === 'installed' && navigator.serviceWorker.controller) aviso(reg);
+        if (novo.state === 'installed' && navigator.serviceWorker.controller) atualizarSozinho();
       });
     });
     // Procura versão nova de tempos em tempos e quando o app volta a ficar visível.
     setInterval(() => reg.update().catch(() => {}), 30 * 60000);
+    // Versão nova esperando porque a pessoa estava digitando: tenta de novo ao sair do campo e a cada 15 segundos.
+    document.addEventListener('focusout', () => setTimeout(atualizarSozinho, 300));
+    setInterval(atualizarSozinho, 15000);
     document.addEventListener('visibilitychange', () => {
-      // Saiu do app com uma versão nova já baixada: aplica agora, sem perguntar. Ao voltar, já está atualizado.
-      if (document.hidden) { if (podeAtualizarSozinho()) aplicarVersaoNova(); return; }
+      if (document.hidden) { atualizarSozinho(); return; } // saiu do app: aplica agora; na volta, já está atualizado
       reg.update().catch(() => {});
     });
   }).catch(() => {});
@@ -1458,6 +1456,80 @@ function prepararImpressao() {
   });
 }
 
+// ---------- Mudança de endereço (github.io → grupodk2.com.br/rotas/app/) ----------
+// No endereço antigo: mostra a página de passagem e leva tudo para o endereço novo, sem a pessoa fazer nada.
+async function passarParaEnderecoNovo(fecharAbertura) {
+  document.getElementById('menu-botao').hidden = true;
+  const depois = location.hash.startsWith(PREFIXO_ROTA) || ehImportacaoDireta(location.hash) ? location.hash : '';
+  let viagens = [];
+  let pessoas = [];
+  let jaMudou = null;
+  let preferencias = {};
+  try {
+    await abrir();
+    await migrar();
+    jaMudou = await meta('mudouDeEndereco');
+    // Depois da primeira passagem, só vai junto o que mudou aqui desde então (normalmente nada).
+    viagens = (await listar('viagens')).filter((v) => !jaMudou || String(v.atualizado_em || '') > jaMudou);
+    pessoas = jaMudou ? [] : (await meta('pessoasSalvas')) || [];
+    preferencias = { aceite: await meta('aceite'), modo: await meta('modo'), tema: await meta('tema'), telaAnterior: (await meta('telaAnterior')) === true };
+  } catch { /* sem acesso aos dados: segue para o endereço novo sem eles */ }
+  if (!viagens.length && !pessoas.length) {
+    if (!jaMudou) await meta('mudouDeEndereco', new Date().toISOString()).catch(() => {});
+    location.replace(ENDERECO_NOVO + depois);
+    return;
+  }
+  fecharAbertura();
+  const qtd = viagens.length === 1 ? 'sua viagem' : viagens.length ? `suas ${viagens.length} viagens` : 'suas pessoas salvas';
+  const status = el('p', { class: 'aviso', role: 'status' }, `Levando ${qtd} para o endereço novo…`);
+  const corpo = el('div', { class: 'estreito' },
+    ...cabecalho('O Planejar Rotas mudou de endereço', 'Agora ele fica no site do Grupo DK²: grupodk2.com.br/rotas/app/. Suas viagens vão junto, sem você precisar fazer nada.'),
+    status);
+  principal().replaceChildren(corpo);
+  document.getElementById('titulo-vista')?.focus();
+  try {
+    const link = await linkDaMudanca({ viagens, pessoas, ...preferencias, depois });
+    await meta('mudouDeEndereco', new Date().toISOString());
+    status.textContent = `Pronto. Abrindo o endereço novo com ${qtd}…`;
+    corpo.append(botao('Abrir agora', () => location.replace(link), { classe: 'largo' }));
+    setTimeout(() => location.replace(link), 1500);
+  } catch (e) {
+    status.className = 'erro';
+    status.textContent = `Não deu para levar as viagens sozinho (${e.message}). Elas continuam guardadas aqui.`;
+    corpo.append(
+      el('p', {}, '1. Salve as viagens num arquivo. 2. Abra o endereço novo. 3. Lá, em Configurações e ajuda > Salvar, importar ou restaurar, escolha o arquivo.'),
+      botao('1. Salvar minhas viagens num arquivo', () => baixarExportacao(viagens), { classe: 'largo' }),
+      el('p', {}, el('a', { href: ENDERECO_NOVO, class: 'botao largo' }, '2. Abrir o endereço novo')));
+  }
+}
+
+// No endereço novo: recebe o que veio do antigo. Devolve o link que a pessoa tinha aberto lá (viagem ou rota).
+async function receberMudanca() {
+  const limparLink = (resto) => history.replaceState(null, '', location.pathname + location.search + resto);
+  try {
+    const m = await lerMudanca(location.hash);
+    const existentes = await listar('viagens');
+    const novas = viagensParaGravar(m.viagens, existentes);
+    if (existentes.length && novas.length) await copiaDeSeguranca('antes de trazer as viagens do endereço antigo');
+    if (novas.length) await transacao(novas.map((valor) => ({ store: 'viagens', valor })));
+    if (m.pessoas.length) await meta('pessoasSalvas', ordenar(juntarPessoas((await meta('pessoasSalvas')) || [], m.pessoas)));
+    if (m.aceite && !(await meta('aceite'))) await meta('aceite', m.aceite);
+    if (m.modo && !(await meta('modo'))) await meta('modo', m.modo);
+    if (m.tema && !(await meta('tema'))) await meta('tema', m.tema);
+    if (m.telaAnterior && (await meta('telaAnterior')) == null) await meta('telaAnterior', true);
+    if (!(await meta('versaoVista'))) { await meta('versaoVista', VERSAO_APP); await meta('novidadesVistas', assinaturaNota(NOVIDADES[0])); }
+    estado.mensagem = novas.length
+      ? `✔ ${novas.length === 1 ? 'Sua viagem veio' : `Suas ${novas.length} viagens vieram`} do endereço antigo. Daqui em diante, use este: grupodk2.com.br/rotas/app/.`
+      : '✔ Tudo certo: suas viagens já estão neste endereço novo, grupodk2.com.br/rotas/app/.';
+    limparLink(m.depois);
+    return m.depois;
+  } catch (e) {
+    limparLink('');
+    estado.mensagem = `Não foi possível trazer as viagens do endereço antigo (${e.message}). Elas continuam guardadas lá: abra ${ENDERECO_ANTIGO_FICAR}, salve as viagens num arquivo e importe aqui em Configurações e ajuda > Salvar, importar ou restaurar.`;
+    return '';
+  }
+}
+
 async function iniciar() {
   prepararImpressao();
   // Abertura com a logo do Grupo DK²: some sozinha pelo CSS; tocar ou apertar uma tecla pula.
@@ -1472,6 +1544,7 @@ async function iniciar() {
   addEventListener('hashchange', () => {
     if (location.hash.startsWith(PREFIXO_ROTA) || ehImportacaoDireta(location.hash)) location.reload();
   });
+  if (deveMudar()) { await passarParaEnderecoNovo(fecharAbertura); return; }
   if (location.hash.startsWith(PREFIXO_ROTA)) {
     document.getElementById('menu-botao').hidden = true;
     fecharAbertura();
@@ -1487,6 +1560,7 @@ async function iniciar() {
     principal().replaceChildren(el('p', { class: 'erro' }, `Este navegador não permite guardar dados (${e.message}). Em navegação anônima, os dados podem não ser salvos.`));
     return;
   }
+  if (location.hash.startsWith(PREFIXO_MUDANCA) && (await receberMudanca()).startsWith(PREFIXO_ROTA)) { location.reload(); return; }
   if (!(await meta('primeiroUso'))) await meta('primeiroUso', new Date().toISOString());
   estado.pessoasSalvas = (await meta('pessoasSalvas')) || [];
   // A nova tela é a padrão; a anterior só aparece para quem a ligar. A chave antiga 'novaTela', do período de teste, não vale mais.

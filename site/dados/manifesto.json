@@ -1,8 +1,8 @@
 {
   "versao_app": "13.10.0",
   "versao_conjunto": "2026.12.05-397ed765dd18",
-  "cache_app": "app-v13.10.0-25d55c5c76c6",
-  "gerado_em": "2026-12-05T01:29:45Z",
+  "cache_app": "app-v13.10.0-6f1bf854c923",
+  "gerado_em": "2026-12-05T02:18:26Z",
   "arquivos": [
     {
       "caminho": "dados/anp.json",
@@ -91,8 +91,8 @@
     {
       "caminho": "estilos.css",
       "tipo": "app",
-      "tamanho": 30086,
-      "sha256": "680ae0816ca828fd179c2b4abde022c3850767a8989fcc0ce71c540a9df8fc90"
+      "tamanho": 30321,
+      "sha256": "89d724f3e15cb14350d9c6266328c020f225ce9305a6808dccbdcb78578244a0"
     },
     {
       "caminho": "favicon.ico",
@@ -151,14 +151,14 @@
     {
       "caminho": "index.html",
       "tipo": "app",
-      "tamanho": 2696,
-      "sha256": "79e63b08effd2838d98b6a8f2558632f6f49346ccffeef4430e3b4485d8ef341"
+      "tamanho": 2864,
+      "sha256": "91fa091439115a7fdd856ea7d08fa24f58342652ad3bdd903542ae27c03d029c"
     },
     {
       "caminho": "js/app.js",
       "tipo": "app",
-      "tamanho": 92803,
-      "sha256": "273327e7cce09abde59ae146e9a110da945eebb0bad6599f9f217c16593fc1ba"
+      "tamanho": 98103,
+      "sha256": "4443d48f68abb78bd8bafc4e5a4ead083004ad5c929cdb59c3cbe699c3fa120d"
     },
     {
       "caminho": "js/armazenamento/db.js",
@@ -265,8 +265,8 @@
     {
       "caminho": "js/interface/compartilhar.js",
       "tipo": "app",
-      "tamanho": 12417,
-      "sha256": "3978eb488d34f6d515a766795f6a487b9990c125ab4070efc62d8d40b51094e0"
+      "tamanho": 12462,
+      "sha256": "2464d413e35d9173f713e7d3f998483c8de53b3f00af1b21ae429575c5a5633f"
     },
     {
       "caminho": "js/interface/datas.js",
@@ -287,10 +287,16 @@
       "sha256": "3af061758d4651a98cbe570efdb9c1eb58694d37db7afcb6be80858bb4ebcaf9"
     },
     {
+      "caminho": "js/interface/mudanca.js",
+      "tipo": "app",
+      "tamanho": 5256,
+      "sha256": "3d7aa48140bffaebb3d6bfd00b5904a8cfbbf40ed25e25622b85d651bd66cd48"
+    },
+    {
       "caminho": "js/interface/novidades.js",
       "tipo": "app",
-      "tamanho": 10149,
-      "sha256": "31b3f386a8433327163c5d4fc429b86e973164be8006376cd20d6681dd58c19c"
+      "tamanho": 10468,
+      "sha256": "18901f11d71b02ae0ef67772e984a248eaf6057cc005fc4d7377bf9ae509366e"
     },
     {
       "caminho": "js/interface/painel.js",

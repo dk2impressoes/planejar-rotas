@@ -12,6 +12,7 @@ import { exportar, conferirImportacao } from '../../site/js/armazenamento/export
 import { validar } from '../../site/js/servicos/esquema.js';
 import { baixarTexto } from '../../site/js/servicos/bases.js';
 import { mesmoCaminho, comCaminhoEmUso } from '../../site/js/dominio/geo.js';
+import { linkDaMudanca, lerMudanca, viagensParaGravar, juntarPessoas, ENDERECO_NOVO, PREFIXO_MUDANCA } from '../../site/js/interface/mudanca.js';
 import { calcularRota } from '../../site/js/servicos/roteador.js';
 import { pedirArmazenamentoPermanente } from '../../site/js/armazenamento/db.js';
 import { registrarResultado, disjuntorAberto, consultarJSON } from '../../site/js/servicos/http.js';
@@ -1166,4 +1167,27 @@ teste('Caminhos: OSRM com um caminho só é completado pelo Valhalla, sem repeti
     const q = await calcularRota(pts);
     igual(q.status, 'ok'); igual(q.dados.alternativas.length, 1); verdade(q.dados.completa === false, 'procura de novo depois');
   });
+});
+
+teste('Mudança de endereço: o link leva viagens, pessoas e preferências e volta igual', async () => {
+  const v = novaViagem(); v.nome = 'Praia'; v.atualizado_em = '2026-12-01T10:00:00.000Z';
+  const link = await linkDaMudanca({ viagens: [v], pessoas: [{ id: 'p1', nome: 'Ana', nascimento: '1990-01-01', faixa: '', condutor: true }], aceite: { versao: '3', aceito_em: 'x' }, modo: 'online', tema: 'novo', telaAnterior: false, depois: '#viagem=abc' });
+  verdade(link.startsWith(ENDERECO_NOVO + PREFIXO_MUDANCA));
+  const m = await lerMudanca(link.slice(link.indexOf('#')));
+  igual(m.viagens.length, 1); igual(m.viagens[0].nome, 'Praia'); igual(m.pessoas[0].nome, 'Ana'); igual(m.modo, 'online'); igual(m.tema, 'novo'); igual(m.depois, '#viagem=abc');
+});
+
+teste('Mudança de endereço: link alterado ou estranho é recusado; "depois" só aceita links do app', async () => {
+  let erro = false;
+  try { await lerMudanca(PREFIXO_MUDANCA + 'abc$%'); } catch { erro = true; }
+  verdade(erro);
+  const link = await linkDaMudanca({ viagens: [], pessoas: [], depois: 'javascript:alert(1)' });
+  igual((await lerMudanca(link.slice(link.indexOf('#')))).depois, '');
+});
+
+teste('Mudança de endereço: só entra a viagem nova ou mexida por último; pessoas não repetem', () => {
+  const aqui = [{ id: 'a', atualizado_em: '2026-12-02' }, { id: 'b', atualizado_em: '2026-12-01' }];
+  const vindas = [{ id: 'a', atualizado_em: '2026-12-01' }, { id: 'b', atualizado_em: '2026-12-03' }, { id: 'c', atualizado_em: '2026-11-01' }];
+  igual(viagensParaGravar(vindas, aqui).map((v) => v.id).join(','), 'b,c');
+  igual(juntarPessoas([{ id: 'p1' }], [{ id: 'p1' }, { id: 'p2' }]).map((p) => p.id).join(','), 'p1,p2');
 });

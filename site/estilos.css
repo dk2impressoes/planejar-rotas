@@ -37,6 +37,7 @@ a { color: var(--primaria); }
 .topo { display: flex; align-items: center; gap: 12px; padding: 8px 16px; border-bottom: 1px solid var(--borda); position: relative; flex-wrap: wrap; }
 .marca { font-weight: 700; margin: 0; flex: 1; }
 .conexao { margin: 0; color: var(--suave); font-size: .9rem; }
+.voltar-site { text-decoration: none; white-space: nowrap; }
 .menu { position: absolute; right: 16px; top: 100%; list-style: none; margin: 4px 0 0; padding: 8px; background: var(--fundo); border: 1px solid var(--borda); border-radius: var(--raio); z-index: 5; min-width: 260px; box-shadow: 0 4px 16px rgba(0,0,0,.15); }
 .item-menu { width: 100%; text-align: left; margin: 2px 0; background: transparent; color: var(--texto); border: none; }
 .item-menu:hover { background: var(--cartao); }
@@ -426,6 +427,8 @@ main, .menu, .aviso-versao { overflow-wrap: break-word; }
   .topo { padding: 8px 12px; gap: 8px; }
   .marca { font-size: .95rem; }
   .conexao { font-size: .8rem; }
+  .voltar-site .so-largo { display: none; }
+  .conexao .so-largo { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   .painel-acoes { grid-template-columns: 1fr 1fr; }
   .painel-assuntos, .lista-de-listas { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .linha-busca { flex-wrap: wrap; }

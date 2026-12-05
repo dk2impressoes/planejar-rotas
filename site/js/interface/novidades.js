@@ -9,12 +9,15 @@ export const NOVIDADES = [
     versao: '13.10.0',
     data: '2026-12-04',
     itens: [
-      '🌐 Novo endereço: o app também abre em grupodk2.com.br/rotas/app/, no site do Grupo DK². O endereço antigo continua funcionando. Cada endereço guarda as próprias viagens: para levá-las de um para o outro, use Configurações e ajuda > Salvar, importar ou restaurar.',
+      '🌐 Novo endereço: o app agora fica em grupodk2.com.br/rotas/app/, no site do Grupo DK².',
       '🔗 Links de viagem no endereço certo: a viagem enviada pelo WhatsApp abre no mesmo endereço em que você usa o app.',
       '📱 App para Android (teste): o arquivo para instalar no celular foi refeito. Quem tinha o anterior precisa desinstalar antes; as viagens continuam no Chrome.',
       '💻 Programa do Windows na janela própria: abre sem barra de endereço e recebe os links de viagem. Quem usava o anterior recebe o passo a passo para trazer as viagens.',
       '🏠 Botão para o site do Grupo DK² no Menu: no navegador, volta ao site; no app do celular e no programa do Windows, abre o site sem sair do app.',
       '📐 Menu alinhado na tela do celular.',
+      '🚚 Endereço novo de vez: quem abrir o endereço antigo (dk2impressoes.github.io) é levado sozinho para grupodk2.com.br/rotas/app/, e as viagens, as pessoas salvas e as preferências vão junto, sem precisar salvar arquivo.',
+      '⬅ Botão "Site do Grupo DK²" no topo da tela, no navegador: um toque e você volta ao site.',
+      '⚡ Atualiza sozinho: quando sai uma versão nova, o app troca sem perguntar, num momento em que você não está digitando. Depois, mostra o que mudou.',
     ],
   },
   {
