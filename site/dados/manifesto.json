@@ -1,8 +1,8 @@
 {
-  "versao_app": "13.10.0",
+  "versao_app": "13.11.0",
   "versao_conjunto": "2026.12.05-63ee39490206",
-  "cache_app": "app-v13.10.0-ca6e26e3aea2",
-  "gerado_em": "2026-12-05T10:11:21Z",
+  "cache_app": "app-v13.11.0-11d4a3988466",
+  "gerado_em": "2026-12-05T18:02:40Z",
   "arquivos": [
     {
       "caminho": "dados/anp.json",
@@ -91,8 +91,8 @@
     {
       "caminho": "estilos.css",
       "tipo": "app",
-      "tamanho": 31185,
-      "sha256": "34deae0f1ac9f27caa5906d3dc01ffcd38dfd8f057b686cc7af0c68cf61a01cb"
+      "tamanho": 31236,
+      "sha256": "83e8e5f050ca54f0c48b3558548c392493f1ef250a6bd383ef9eaf026feda17b"
     },
     {
       "caminho": "favicon.ico",
@@ -295,8 +295,8 @@
     {
       "caminho": "js/interface/novidades.js",
       "tipo": "app",
-      "tamanho": 10490,
-      "sha256": "1622ea3121ca26bdca89851fd0344d39a5bffc72f2b1731498d52552820d9c6b"
+      "tamanho": 10719,
+      "sha256": "d2fcc91cebf388f80afb5da4677edc7d526c1ecdaabc4badaa093fd991a7fbfa"
     },
     {
       "caminho": "js/interface/painel.js",
@@ -332,7 +332,7 @@
       "caminho": "js/offline/preparacao.js",
       "tipo": "app",
       "tamanho": 7523,
-      "sha256": "8fdce50cdd15f45e3349cf65f6b91288685cd48e12f9b9ccee2e67eb62aafade"
+      "sha256": "0464fbbe2e88fd3b29e1cf0e1549d5c570e806837216a9a930acf022595b6f85"
     },
     {
       "caminho": "js/servicos/bases.js",

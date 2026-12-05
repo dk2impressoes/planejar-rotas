@@ -6,6 +6,13 @@
 // Quem já viu a nota do dia vê de novo quando entram itens novos nela (ver novidadesPendentes).
 export const NOVIDADES = [
   {
+    versao: '13.11.0',
+    data: '2026-12-05',
+    itens: [
+      '📐 Telas no centro: os Termos de Uso, Minhas viagens e as outras telas agora ficam no meio da página no computador, alinhadas com o título.',
+    ],
+  },
+  {
     versao: '13.10.0',
     data: '2026-12-04',
     itens: [
