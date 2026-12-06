@@ -1,0 +1,8 @@
+[{
+  "relation": ["delegate_permission/common.handle_all_urls"],
+  "target": {
+    "namespace": "android_app",
+    "package_name": "br.com.grupodk2.rotasdk2",
+    "sha256_cert_fingerprints": ["C7:A4:99:82:B4:B3:1F:AD:CD:AA:89:18:FC:C5:5D:E2:E8:7F:47:49:13:50:92:70:EC:61:22:0E:19:E8:B2:1C"]
+  }
+}]

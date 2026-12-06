@@ -36,23 +36,23 @@ using Microsoft.Win32;
 using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.WinForms;
 
-[assembly: AssemblyTitle("Planejar Rotas com Checklist")]
+[assembly: AssemblyTitle("Rotas DK²")]
 [assembly: AssemblyDescription("Planejar rotas, pedágios, combustível e o que levar na viagem.")]
-[assembly: AssemblyProduct("Planejar Rotas com Checklist")]
+[assembly: AssemblyProduct("Rotas DK²")]
 [assembly: AssemblyCompany("Grupo DK2")]
 [assembly: AssemblyCopyright("(c) 2026 Grupo DK2")]
-[assembly: AssemblyVersion("13.9.0.0")]
-[assembly: AssemblyFileVersion("13.9.0.0")]
+[assembly: AssemblyVersion("13.12.0.0")]
+[assembly: AssemblyFileVersion("13.12.0.0")]
 
 static class PlanejarRotas
 {
-    const string Versao = "13.9.0";
-    public const string Titulo = "Planejar Rotas com Checklist";
+    const string Versao = "13.12.0";
+    public const string Titulo = "Rotas DK²";
     const string Protocolo = "planejar-rotas";
     const string ChaveProtocolo = @"Software\Classes\" + Protocolo;
     static readonly string[] Bibliotecas = { "Microsoft.Web.WebView2.Core.dll", "Microsoft.Web.WebView2.WinForms.dll", "WebView2Loader.dll", "LICENCA-WEBVIEW2.txt" };
     static Janela janela;   // a janela aberta neste processo (recebe as viagens de um segundo clique)
-    const string Site = "https://dk2impressoes.github.io/planejar-rotas/";
+    const string Site = "https://grupodk2.com.br/rotas/app/";
     const int Porta = 47800;
     const string ChaveRegistro = @"Software\Microsoft\Windows\CurrentVersion\Uninstall\PlanejarRotas";
     static readonly TimeSpan TempoSemUso = TimeSpan.FromMinutes(30);
@@ -92,9 +92,9 @@ static class PlanejarRotas
     static int Instalar(string exeAtual)
     {
         var r = MessageBox.Show(
-            "Instalar o Planejar Rotas com Checklist neste computador?\n\n" +
+            "Instalar o Rotas DK² neste computador?\n\n" +
             "• Não precisa de administrador.\n" +
-            "• Cria o atalho \"Planejar Rotas\" na Área de Trabalho e no menu Iniciar.\n" +
+            "• Cria o atalho \"Rotas DK²\" na Área de Trabalho e no menu Iniciar.\n" +
             "• Abre numa janela própria e recebe os links de viagem.\n" +
             "• Suas viagens já salvas não são apagadas.",
             Titulo, MessageBoxButtons.YesNo, MessageBoxIcon.Question);
@@ -128,17 +128,26 @@ static class PlanejarRotas
         if (!mesmoArquivo) File.Copy(exeAtual, ExeInstalado, true);
         GravarBibliotecas();
 
-        CriarAtalho(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory), "Planejar Rotas.lnk"));
-        CriarAtalho(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Programs), "Planejar Rotas.lnk"));
+        ApagarAtalhos();   // inclusive os do nome antigo, "Planejar Rotas"
+        CriarAtalho(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory), NomeAtalho));
+        CriarAtalho(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Programs), NomeAtalho));
         Registrar();
         RegistrarProtocolo();
 
-        MessageBox.Show("Pronto! O Planejar Rotas foi instalado.\n\n" +
-            "Para abrir depois, use o atalho \"Planejar Rotas\".\n" +
+        MessageBox.Show("Pronto! O Rotas DK² foi instalado.\n\n" +
+            "Para abrir depois, use o atalho \"Rotas DK²\".\n" +
             "Para remover: Configurações > Aplicativos > Aplicativos instalados.",
             Titulo, MessageBoxButtons.OK, MessageBoxIcon.Information);
         Process.Start(new ProcessStartInfo(ExeInstalado) { WorkingDirectory = Pasta, UseShellExecute = true });
         return 0;
+    }
+
+    const string NomeAtalho = "Rotas DK².lnk";
+    static void ApagarAtalhos()
+    {
+        foreach (var pasta in new[] { Environment.SpecialFolder.DesktopDirectory, Environment.SpecialFolder.Programs })
+            foreach (var nome in new[] { NomeAtalho, "Planejar Rotas.lnk" })
+                TentarApagar(Path.Combine(Environment.GetFolderPath(pasta), nome));
     }
 
     // Atalho .lnk pelo componente do próprio Windows (WScript.Shell).
@@ -248,7 +257,7 @@ static class PlanejarRotas
         for (int i = 0; i < 20 && !(ligou = servidor.Ligar()); i++) Thread.Sleep(1000);
         if (!ligou)
         {
-            MessageBox.Show("A porta " + Porta + " deste computador está ocupada por outro programa. Feche-o e abra o Planejar Rotas de novo.",
+            MessageBox.Show("A porta " + Porta + " deste computador está ocupada por outro programa. Feche-o e abra o Rotas DK² de novo.",
                 Titulo, MessageBoxButtons.OK, MessageBoxIcon.Warning);
             return 3;
         }
@@ -444,15 +453,14 @@ static class PlanejarRotas
     // ---------- 3) Desinstalar ----------
     static int Desinstalar()
     {
-        var r = MessageBox.Show("Remover o Planejar Rotas deste computador?\n\n" +
+        var r = MessageBox.Show("Remover o Rotas DK² deste computador?\n\n" +
             "ATENÇÃO: as viagens guardadas no programa serão apagadas junto. Para guardá-las, toque em \"Não\" e, no app, use antes " +
             "Configurações e ajuda > Salvar, importar ou restaurar > Salvar.",
             Titulo, MessageBoxButtons.YesNo, MessageBoxIcon.Warning);
         if (r != DialogResult.Yes) return 1;
         PararServidor();
         for (int i = 0; i < 40 && ServidorRespondendo(); i++) Thread.Sleep(500);
-        TentarApagar(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory), "Planejar Rotas.lnk"));
-        TentarApagar(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Programs), "Planejar Rotas.lnk"));
+        ApagarAtalhos();
         try { Registry.CurrentUser.DeleteSubKeyTree(ChaveRegistro); } catch { }
         try { Registry.CurrentUser.DeleteSubKeyTree(ChaveProtocolo); } catch { }
         TentarApagarPasta(PastaApp);
@@ -460,7 +468,7 @@ static class PlanejarRotas
         string copia = Path.Combine(Path.GetTempPath(), "PlanejarRotas-remover-" + Guid.NewGuid().ToString("N") + ".exe");
         File.Copy(Assembly.GetExecutingAssembly().Location, copia, true);
         Process.Start(new ProcessStartInfo(copia, "\"/apagar:" + Pasta + "\"") { UseShellExecute = false });
-        MessageBox.Show("Planejar Rotas removido.", Titulo, MessageBoxButtons.OK, MessageBoxIcon.Information);
+        MessageBox.Show("Rotas DK² removido.", Titulo, MessageBoxButtons.OK, MessageBoxIcon.Information);
         return 0;
     }
 

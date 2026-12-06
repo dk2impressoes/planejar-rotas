@@ -3,6 +3,7 @@ import { exportar, conferirImportacao, LIMITE_BYTES } from '../armazenamento/exp
 import { pontosDaRota, novaViagem } from '../dominio/viagem.js';
 import { urlGoogleMaps } from './revisao.js';
 import { isoParaBr } from './datas.js';
+import { noAppAndroid, compartilharNoAndroid, compartilharArquivoNoAndroid } from './nativo.js';
 
 // Endereços onde o app está publicado. Os links de viagem apontam para o endereço em uso, para a viagem
 // abrir onde ficam as outras (cada endereço guarda as suas). Fora deles (programa do Windows, testes), o primeiro da lista
@@ -136,6 +137,10 @@ export async function compartilharViagemCompleta(v) {
 }
 
 async function compartilharArquivo(arquivo, titulo, texto) {
+  if (noAppAndroid()) {
+    await compartilharArquivoNoAndroid(arquivo, titulo, texto);
+    return 'compartilhado';
+  }
   if (navigator.share && navigator.canShare?.({ files: [arquivo] })) {
     try {
       await navigator.share({ title: titulo, text: texto, files: [arquivo] });
@@ -175,6 +180,10 @@ export const linkWhatsAppWeb = (texto) => 'https://web.whatsapp.com/send?text=' 
 export let ultimoLinkWhatsApp = '';
 
 async function compartilharTexto(titulo, texto) {
+  if (noAppAndroid()) {
+    compartilharNoAndroid(titulo, texto);
+    return 'compartilhado';
+  }
   if (noComputador()) {
     ultimoLinkWhatsApp = linkWhatsAppWeb(texto);
     try { await navigator.clipboard.writeText(texto); } catch { /* sem cópia, o WhatsApp Web já leva o texto */ }

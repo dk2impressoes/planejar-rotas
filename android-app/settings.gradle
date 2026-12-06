@@ -1,0 +1,5 @@
+// © 2026 Grupo DK² — Rotas DK² para Android.
+pluginManagement { repositories { google(); mavenCentral(); gradlePluginPortal() } }
+dependencyResolutionManagement { repositories { google(); mavenCentral() } }
+rootProject.name = 'rotas-dk2'
+include ':app'

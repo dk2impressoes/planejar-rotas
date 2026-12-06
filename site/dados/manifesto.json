@@ -1,8 +1,8 @@
 {
   "versao_app": "13.12.0",
   "versao_conjunto": "2026.12.06-9650bfb4e1c6",
-  "cache_app": "app-v13.12.0-97a591523aba",
-  "gerado_em": "2026-12-06T21:11:03Z",
+  "cache_app": "app-v13.12.0-2769fe309c67",
+  "gerado_em": "2026-12-06T21:19:40Z",
   "arquivos": [
     {
       "caminho": "dados/anp.json",
@@ -157,8 +157,8 @@
     {
       "caminho": "js/app.js",
       "tipo": "app",
-      "tamanho": 98451,
-      "sha256": "88c10e734e2a3962a6ce8b34ad73d82ecca6f11c837f3a1bf7579ad4e9a63268"
+      "tamanho": 98747,
+      "sha256": "860f309cb021f6e083fe0d91c96bbe2187e9c393a98a060e8427d2d22d75c022"
     },
     {
       "caminho": "js/armazenamento/db.js",
@@ -265,8 +265,8 @@
     {
       "caminho": "js/interface/compartilhar.js",
       "tipo": "app",
-      "tamanho": 13379,
-      "sha256": "342e5075aea9c2706ad7a4f6102c3d37c99e3a5246401884fed4851cc4274678"
+      "tamanho": 13694,
+      "sha256": "c945744577af0c3e06f8ef9971fd4ebf2938d1f105f9b9a093473f0b445d32c9"
     },
     {
       "caminho": "js/interface/datas.js",
@@ -291,6 +291,12 @@
       "tipo": "app",
       "tamanho": 5256,
       "sha256": "3d7aa48140bffaebb3d6bfd00b5904a8cfbbf40ed25e25622b85d651bd66cd48"
+    },
+    {
+      "caminho": "js/interface/nativo.js",
+      "tipo": "app",
+      "tamanho": 1325,
+      "sha256": "89676c2ec6b9eb30b831d5306bb8091372d51832e33102f1bda0e637658756c9"
     },
     {
       "caminho": "js/interface/novidades.js",

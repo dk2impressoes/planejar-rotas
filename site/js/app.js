@@ -16,6 +16,7 @@ import { localizarNaRota, comCaminhoEmUso } from './dominio/geo.js';
 import { reverso } from './servicos/buscador.js';
 import { calcularViagem, validarPrecos, precoAutomatico } from './dominio/calculo.js';
 import { congelarSeTerminou, basesDaViagem } from './dominio/congelamento.js';
+import { noAppAndroid, salvarNoAndroid } from './interface/nativo.js';
 import { compartilharRota, compartilharEscolhidos, ultimoLinkWhatsApp, ITENS_COMPARTILHAR, lerViagemCompartilhada, lerRotaCompartilhada, PREFIXO_VIAGEM, PREFIXO_ROTA, LINK_IMPORTAR } from './interface/compartilhar.js';
 import { podeDirigirNaSaida } from './dominio/documentos.js';
 import { custosDaViagem } from './dominio/comparacao.js';
@@ -1056,8 +1057,14 @@ function lugaresUsados() {
 
 async function baixarExportacao(viagens) {
   const texto = await exportar(viagens);
+  const nome = `planejar-rotas-${new Date().toISOString().slice(0, 10)}.json`;
+  if (noAppAndroid()) {
+    salvarNoAndroid(nome, 'application/json', texto); // o Android pergunta onde salvar
+    await meta('ultimoBackup', new Date().toISOString());
+    return;
+  }
   const url = URL.createObjectURL(new Blob([texto], { type: 'application/json' }));
-  const a = el('a', { href: url, download: `planejar-rotas-${new Date().toISOString().slice(0, 10)}.json` });
+  const a = el('a', { href: url, download: nome });
   document.body.append(a);
   a.click();
   a.remove();
@@ -1158,7 +1165,7 @@ const ITENS_MENU = [
 // abre no navegador (o programa e o APK só mostram o app).
 const SITE_DK2 = 'https://grupodk2.com.br/';
 function emAplicativo() {
-  return matchMedia('(display-mode: standalone)').matches || (location.hostname === 'localhost' && location.port === '47800');
+  return noAppAndroid() || matchMedia('(display-mode: standalone)').matches || (location.hostname === 'localhost' && location.port === '47800');
 }
 function abrirSiteDK2() {
   if (emAplicativo()) window.open(SITE_DK2, '_blank', 'noopener');

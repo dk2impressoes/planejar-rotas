@@ -17,3 +17,9 @@ android-twa/*.aab
 android-twa/*.idsig
 android-twa/local.properties
 publicar-cloudflare/
+# App Android "Rotas DK²": o app copiado (assets/app) e o que a compilação gera não entram no repositório
+android-app/app/src/main/assets/
+android-app/app/build/
+android-app/build/
+android-app/.gradle/
+android-app/local.properties

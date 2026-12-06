@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Barra de cima verde (cor do app) com ícones claros. -->
+    <style name="Tema" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:colorPrimary">#0B5D4B</item>
+        <item name="android:colorPrimaryDark">#0B5D4B</item>
+        <item name="android:colorAccent">#0B5D4B</item>
+        <item name="android:statusBarColor">#0B5D4B</item>
+        <item name="android:navigationBarColor">#0B5D4B</item>
+        <item name="android:windowBackground">@android:color/white</item>
+    </style>
+</resources>

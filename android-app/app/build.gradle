@@ -1,0 +1,25 @@
+// © 2026 Grupo DK² — Rotas DK² para Android.
+// O app (pasta site do projeto) vai dentro do APK, em assets/app: scripts/gerar_apk.ps1 copia antes de compilar.
+// Versão: vem de -PversaoNome e -PversaoCodigo (o script tira do VERSAO_APP do app).
+plugins { id 'com.android.application' }
+
+android {
+    namespace 'br.com.grupodk2.rotasdk2'
+    compileSdk 36
+    defaultConfig {
+        applicationId 'br.com.grupodk2.rotasdk2'
+        minSdk 24
+        targetSdk 36
+        versionCode = Integer.parseInt((project.findProperty('versaoCodigo') ?: '1').toString())
+        versionName = (project.findProperty('versaoNome') ?: '0.0.0').toString()
+    }
+    buildTypes {
+        release { minifyEnabled false }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+    // O app é guardado sem compressão extra (já é pequeno) e nada da pasta é ignorado.
+    androidResources { ignoreAssetsPattern '!.svn:!.git:!.ds_store:!*.scc:!CVS:!thumbs.db:!picasa.ini:!*~' }
+}
