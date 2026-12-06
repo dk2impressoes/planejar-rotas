@@ -166,7 +166,21 @@ export async function compartilharRota(v) {
   return compartilharTexto(titulo, texto);
 }
 
+// No computador, a janela de compartilhar do Windows não mostra o WhatsApp Web. Lá o app abre o WhatsApp Web
+// com a mensagem pronta (e também copia o texto, caso a pessoa prefira colar em outro lugar).
+export const noComputador = () => typeof matchMedia === 'function' && !matchMedia('(pointer: coarse)').matches
+  && !/Android|iPhone|iPad|iPod/i.test(navigator.userAgent || '');
+export const linkWhatsAppWeb = (texto) => 'https://web.whatsapp.com/send?text=' + encodeURIComponent(texto);
+// Último link do WhatsApp Web preparado (vira um link na janela, caso o navegador bloqueie a aba nova).
+export let ultimoLinkWhatsApp = '';
+
 async function compartilharTexto(titulo, texto) {
+  if (noComputador()) {
+    ultimoLinkWhatsApp = linkWhatsAppWeb(texto);
+    try { await navigator.clipboard.writeText(texto); } catch { /* sem cópia, o WhatsApp Web já leva o texto */ }
+    window.open(ultimoLinkWhatsApp, '_blank', 'noopener');
+    return 'whatsapp-web';
+  }
   if (navigator.share) {
     try {
       await navigator.share({ title: titulo, text: texto });

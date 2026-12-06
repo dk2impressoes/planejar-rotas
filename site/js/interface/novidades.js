@@ -6,6 +6,13 @@
 // Quem já viu a nota do dia vê de novo quando entram itens novos nela (ver novidadesPendentes).
 export const NOVIDADES = [
   {
+    versao: '13.12.0',
+    data: '2026-12-06',
+    itens: [
+      '💬 WhatsApp no computador: ao compartilhar uma viagem, o app abre o WhatsApp Web com a mensagem pronta. É só escolher o contato e enviar.',
+    ],
+  },
+  {
     versao: '13.11.0',
     data: '2026-12-05',
     itens: [

@@ -16,7 +16,7 @@ import { localizarNaRota, comCaminhoEmUso } from './dominio/geo.js';
 import { reverso } from './servicos/buscador.js';
 import { calcularViagem, validarPrecos, precoAutomatico } from './dominio/calculo.js';
 import { congelarSeTerminou, basesDaViagem } from './dominio/congelamento.js';
-import { compartilharRota, compartilharEscolhidos, ITENS_COMPARTILHAR, lerViagemCompartilhada, lerRotaCompartilhada, PREFIXO_VIAGEM, PREFIXO_ROTA, LINK_IMPORTAR } from './interface/compartilhar.js';
+import { compartilharRota, compartilharEscolhidos, ultimoLinkWhatsApp, ITENS_COMPARTILHAR, lerViagemCompartilhada, lerRotaCompartilhada, PREFIXO_VIAGEM, PREFIXO_ROTA, LINK_IMPORTAR } from './interface/compartilhar.js';
 import { podeDirigirNaSaida } from './dominio/documentos.js';
 import { custosDaViagem } from './dominio/comparacao.js';
 import { formatarDataHora } from './dominio/tempo.js';
@@ -521,6 +521,7 @@ function abrirCompartilhamento(v) {
       if (r === 'compartilhado') { janela.close(); return; }
       const mensagens = {
         copiado: 'Link copiado. Cole na conversa do WhatsApp.',
+        'whatsapp-web': 'O WhatsApp Web abriu numa aba nova com a mensagem pronta: escolha o contato e envie. O texto também foi copiado.',
         baixado: 'Arquivo baixado. Anexe-o no WhatsApp e envie também o link de importação.',
         'rota-invalida': 'Confira a origem, o destino e todas as paradas.',
         'baixado-roteiro': 'O roteiro completo foi baixado em texto. Anexe-o no WhatsApp.',
@@ -529,6 +530,7 @@ function abrirCompartilhamento(v) {
       };
       estado.textContent = mensagens[r] || '';
       if (r === 'baixado') estado.append(' ', el('a', { href: LINK_IMPORTAR }, 'Link para abrir o arquivo'));
+      if (r === 'whatsapp-web') estado.append(' Se não abriu, ', el('a', { href: ultimoLinkWhatsApp, target: '_blank', rel: 'noopener' }, 'clique aqui para abrir o WhatsApp Web'), '.');
     } catch {
       estado.textContent = 'Não foi possível preparar o compartilhamento. Tente novamente.';
     } finally {
