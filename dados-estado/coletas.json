@@ -1,26 +1,26 @@
 {
   "feriados": {
     "falhas_seguidas": 0,
-    "ultima_execucao": "2026-12-06T10:04:08Z",
-    "ultimo_sucesso": "2026-12-06T10:04:08Z",
+    "ultima_execucao": "2026-12-07T10:33:15Z",
+    "ultimo_sucesso": "2026-12-07T10:33:15Z",
     "ultimo_erro": null
   },
   "anp": {
     "falhas_seguidas": 0,
-    "ultima_execucao": "2026-12-06T10:04:08Z",
-    "ultimo_sucesso": "2026-12-06T10:04:13Z",
+    "ultima_execucao": "2026-12-07T10:33:15Z",
+    "ultimo_sucesso": "2026-12-07T10:33:18Z",
     "ultimo_erro": null
   },
   "pedagios": {
     "falhas_seguidas": 0,
-    "ultima_execucao": "2026-12-06T10:04:13Z",
-    "ultimo_sucesso": "2026-12-06T10:07:03Z",
+    "ultima_execucao": "2026-12-07T10:33:19Z",
+    "ultimo_sucesso": "2026-12-07T10:33:41Z",
     "ultimo_erro": null
   },
   "rodizio": {
     "falhas_seguidas": 0,
-    "ultima_execucao": "2026-12-06T10:07:03Z",
-    "ultimo_sucesso": "2026-12-06T10:07:03Z",
+    "ultima_execucao": "2026-12-07T10:33:41Z",
+    "ultimo_sucesso": "2026-12-07T10:33:41Z",
     "ultimo_erro": null
   }
 }
