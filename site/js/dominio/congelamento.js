@@ -1,4 +1,4 @@
-// © 2026 Grupo DK² — Planejar Rotas com Checklist. Forjada para programar o futuro.
+// © 2026 Grupo DK² — Planejar Rotas com Checklist. Forjada para mudar seu futuro!
 // Viagem terminada fica com os valores daquela época: atualizações de preços e pedágios não mudam mais
 // o resumo nem o histórico de gastos dela.
 //

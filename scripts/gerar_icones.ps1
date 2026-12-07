@@ -1,4 +1,4 @@
-# © 2026 Grupo DK² — Planejar Rotas com Checklist. Forjada para programar o futuro.
+# © 2026 Grupo DK² — Planejar Rotas com Checklist. Forjada para mudar seu futuro!
 # Gera os ícones do app a partir de marca/icone-fonte.png (desenho sem alteração, só redimensionado).
 #   site/icons/icon-512.png, icon-192.png, apple-touch-icon-180.png, favicon-16.png, favicon-32.png
 #   site/icons/icon-maskable-512.png  desenho nos 80% do centro, fundo do ícone até as bordas

@@ -1,4 +1,4 @@
-// © 2026 Grupo DK² — Planejar Rotas com Checklist. Forjada para programar o futuro.
+// © 2026 Grupo DK² — Planejar Rotas com Checklist. Forjada para mudar seu futuro!
 // Controlador do app: primeira abertura, assistente, rotas, preparação e menu.
 import { el, botao, limpar, rotularTabelas, escrever, anunciar, selo, campo, recolhido, explicar } from './interface/dom.js';
 import { vistaPainel, vistaOutrosGastos } from './interface/painel.js';
@@ -1045,7 +1045,7 @@ function vistaSobre() {
     el('div', { class: 'cartao sobre-dk2' },
       el('img', { src: 'icons/abertura-dk2.jpg', alt: 'Logo do Grupo DK².', width: 240, height: 269 }),
       el('p', {}, 'Planejar Rotas com Checklist foi idealizado e desenvolvido pelo ', el('strong', {}, 'Grupo DK²'), '.'),
-      el('p', { class: 'assinatura' }, '© 2026 Grupo DK² — forjada para programar o futuro.')));
+      el('p', { class: 'assinatura' }, '© 2026 Grupo DK² — Forjada para mudar seu futuro!')));
 }
 
 function lugaresUsados() {

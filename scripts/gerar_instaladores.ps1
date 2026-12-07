@@ -1,4 +1,4 @@
-﻿# © 2026 Grupo DK² — Planejar Rotas com Checklist. Forjada para programar o futuro.
+﻿# © 2026 Grupo DK² — Planejar Rotas com Checklist. Forjada para mudar seu futuro!
 # Gera os pacotes para entregar (pasta dist/), com nomes fáceis de reconhecer por quem não é da área:
 #   "Planejar Rotas - INSTALAR no Windows.exe"                          programa de um arquivo só (instala e abre o app)
 #   "Planejar Rotas - Guia como manter online.pdf"                      guia simples (docs/como-manter-online.html)

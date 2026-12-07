@@ -1,4 +1,4 @@
-// © 2026 Grupo DK² — Planejar Rotas com Checklist. Forjada para programar o futuro.
+// © 2026 Grupo DK² — Planejar Rotas com Checklist. Forjada para mudar seu futuro!
 // Planejar Rotas com Checklist para Windows: um programa só, sem PowerShell, sem janelas escondidas
 // e sem administrador. Faz quatro coisas, conforme de onde é aberto:
 //   1) Aberto do Downloads (ou de qualquer outra pasta): pergunta e instala em %LOCALAPPDATA%\PlanejarRotas,

@@ -1,4 +1,4 @@
-// © 2026 Grupo DK² — Planejar Rotas com Checklist. Forjada para programar o futuro.
+// © 2026 Grupo DK² — Planejar Rotas com Checklist. Forjada para mudar seu futuro!
 // Adaptador Roteador (Seção 9.1/9.2): OSRM (FOSSGIS); se falhar, Valhalla (FOSSGIS); se falhar,
 // o servidor público do projeto OSRM (com limite de uso: só é chamado quando os dois primeiros falham). Sem chave.
 import { consultarJSON, disjuntorAberto, ErroServico } from './http.js';

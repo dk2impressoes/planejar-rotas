@@ -1,4 +1,4 @@
-# © 2026 Grupo DK² — Planejar Rotas com Checklist. Forjada para programar o futuro.
+# © 2026 Grupo DK² — Planejar Rotas com Checklist. Forjada para mudar seu futuro!
 """Praças e tarifas de pedágio do Brasil inteiro vindas do OpenStreetMap (ODbL 1.0).
 
 O OpenStreetMap tem as cabines de pedágio de todos os estados (barrier=toll_booth e highway=toll_gantry),

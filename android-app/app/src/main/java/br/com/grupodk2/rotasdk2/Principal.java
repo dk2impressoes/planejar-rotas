@@ -1,4 +1,4 @@
-// © 2026 Grupo DK² — Rotas DK² para Android. Forjada para programar o futuro.
+// © 2026 Grupo DK² — Rotas DK² para Android. Forjada para mudar seu futuro!
 // O app inteiro vem dentro do APK e roda aqui, sem navegador. Os arquivos ficam no próprio celular
 // (pasta interna "app"). O endereço https://grupodk2.com.br/rotas/app/ é só o "nome" interno: tudo o que é
 // pedido nele é entregue da pasta do celular, sem internet. A internet só é usada para mapas, endereços e

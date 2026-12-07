@@ -1,4 +1,4 @@
-﻿# © 2026 Grupo DK² — Planejar Rotas com Checklist. Forjada para programar o futuro.
+﻿# © 2026 Grupo DK² — Planejar Rotas com Checklist. Forjada para mudar seu futuro!
 # Gera o APK Android "Rotas DK²" (projeto em android-app). O app inteiro (pasta site, sem a pasta baixar) vai dentro
 # do APK: funciona sem navegador e sem depender do site. O site só é usado para trazer versões novas e os dados do dia.
 # Também gera android-app\assetlinks.json: publicado em https://grupodk2.com.br/.well-known/assetlinks.json, faz os

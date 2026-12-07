@@ -1,11 +1,11 @@
-// © 2026 Grupo DK² — Planejar Rotas com Checklist. Forjada para programar o futuro.
+// © 2026 Grupo DK² — Planejar Rotas com Checklist. Forjada para mudar seu futuro!
 // "Enviar sugestão de melhoria": a pessoa escreve a sugestão e envia para a DK² Impressões 3D
 // pelo e-mail (sempre) ou pelo WhatsApp (quando WHATSAPP_SUGESTOES estiver preenchido).
 // Formato do WhatsApp: só dígitos, com 55 e DDD. Exemplo: '5511912345678'.
 import { el, botao } from './dom.js';
 
 export const CONTATO_NOME = 'DK² Impressões 3D';
-export const EMAIL_SUGESTOES = 'dk2impressoes3d@gmail.com';
+export const EMAIL_SUGESTOES = 'contatogrupodk2@gmail.com';
 export const WHATSAPP_SUGESTOES = '';
 
 const whatsappValido = (n) => /^55\d{10,11}$/.test(n);

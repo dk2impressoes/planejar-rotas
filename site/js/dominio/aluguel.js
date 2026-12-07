@@ -1,4 +1,4 @@
-// © 2026 Grupo DK² — Planejar Rotas com Checklist. Forjada para programar o futuro.
+// © 2026 Grupo DK² — Planejar Rotas com Checklist. Forjada para mudar seu futuro!
 // Carro de aluguel: estimativa do custo das diárias com valores de referência pesquisados em sites de locadoras
 // e comparadores. Não é cotação: o preço real depende da cidade, da data, da antecedência e da locadora.
 // Atualize CONSULTADO_EM e as faixas ao refazer a pesquisa (ver LEIA-ME).

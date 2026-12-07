@@ -1,4 +1,4 @@
-<!-- © 2026 Grupo DK² — Planejar Rotas com Checklist. Forjada para programar o futuro. -->
+<!-- © 2026 Grupo DK² — Planejar Rotas com Checklist. Forjada para mudar seu futuro! -->
 # Fontes de dados
 
 Todas as fontes são gratuitas e sem chave. **Dados e valores de fontes externas não são garantidos pelo app**: o robô e o app conferem e filtram o que parece errado, e o resumo sempre manda conferir na fonte oficial.

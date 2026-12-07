@@ -1,4 +1,4 @@
-# © 2026 Grupo DK² — Planejar Rotas com Checklist. Forjada para programar o futuro.
+# © 2026 Grupo DK² — Planejar Rotas com Checklist. Forjada para mudar seu futuro!
 # Gera o programa do Windows (instalador e app num arquivo só) a partir de instalador-exe/PlanejarRotas.cs.
 # Usa o compilador C# que já vem no Windows (.NET Framework 4). Sem PowerShell no programa gerado.
 # Uso: powershell -NoProfile -File scripts\gerar_exe.ps1 [-Saida <arquivo.exe>]

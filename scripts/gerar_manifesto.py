@@ -1,4 +1,4 @@
-# © 2026 Grupo DK² — Planejar Rotas com Checklist. Forjada para programar o futuro.
+# © 2026 Grupo DK² — Planejar Rotas com Checklist. Forjada para mudar seu futuro!
 """Gera site/dados/manifesto.json (Seção 11). Usado pela automação do GitHub Actions."""
 import hashlib
 import json

@@ -1,4 +1,4 @@
-// © 2026 Grupo DK² — Planejar Rotas com Checklist. Forjada para programar o futuro.
+// © 2026 Grupo DK² — Planejar Rotas com Checklist. Forjada para mudar seu futuro!
 // Mudança de endereço: o app saiu de dk2impressoes.github.io/planejar-rotas/ e foi para grupodk2.com.br/rotas/app/.
 // Cada endereço guarda as próprias viagens (o navegador separa os dados por site). No endereço antigo, o app junta
 // viagens, pessoas salvas e preferências num pacote comprimido que vai no "#" do link do endereço novo. O "#" não é

@@ -1,4 +1,4 @@
-// © 2026 Grupo DK² — Planejar Rotas com Checklist. Forjada para programar o futuro.
+// © 2026 Grupo DK² — Planejar Rotas com Checklist. Forjada para mudar seu futuro!
 import { exportar, conferirImportacao, LIMITE_BYTES } from '../armazenamento/exportacao.js';
 import { pontosDaRota, novaViagem } from '../dominio/viagem.js';
 import { urlGoogleMaps } from './revisao.js';

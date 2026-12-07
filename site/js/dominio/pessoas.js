@@ -1,4 +1,4 @@
-// © 2026 Grupo DK² — Planejar Rotas com Checklist. Forjada para programar o futuro.
+// © 2026 Grupo DK² — Planejar Rotas com Checklist. Forjada para mudar seu futuro!
 // Pessoas salvas: quem costuma viajar, para não digitar de novo a cada viagem.
 // Ficam só neste aparelho (IndexedDB, chave "pessoasSalvas"). Nunca guardam documento, CPF ou foto.
 import { novoId, novoViajante } from './viagem.js';
