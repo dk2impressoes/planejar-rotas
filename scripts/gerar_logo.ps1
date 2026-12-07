@@ -3,7 +3,7 @@
 #   site/icons/abertura-dk2.jpg      medalhão com o lema escrito embaixo (tela de abertura e "Sobre").
 #                                    O lema da logo original é antigo: o novo é escrito aqui ($Lema).
 #   site/icons/marca-dk2-192.png     medalhão (rodapé da assinatura)
-param([string]$Logo = (Join-Path $PSScriptRoot '..\marca\logo-grupo-dk2.jpg'), [string]$Lema = 'Forjada para mudar seu futuro!')
+param([string]$Logo = (Join-Path $PSScriptRoot '..\marca\logo-grupo-dk2.jpg'), [string]$Lema = 'Forjada para mudar o futuro!')
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.Drawing
 $saida = Join-Path $PSScriptRoot '..\site\icons'

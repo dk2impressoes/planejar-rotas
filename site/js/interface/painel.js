@@ -1,4 +1,4 @@
-// © 2026 Grupo DK² — Planejar Rotas com Checklist. Forjada para mudar seu futuro!
+// © 2026 Grupo DK² — Planejar Rotas com Checklist. Forjada para mudar o futuro!
 // Nova tela (padrão): resumo da viagem em cima e um botão para cada assunto. Cada botão abre uma tela
 // própria; ao concluir, a pessoa volta para cá. Usa os mesmos dados e cálculos da tela de sempre.
 import { el, botao, reais, km, campo, explicar } from './dom.js';

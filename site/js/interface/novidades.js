@@ -1,4 +1,4 @@
-// © 2026 Grupo DK² — Planejar Rotas com Checklist. Forjada para mudar seu futuro!
+// © 2026 Grupo DK² — Planejar Rotas com Checklist. Forjada para mudar o futuro!
 // Novidades de cada versão do app. A mais nova fica em primeiro lugar e deve ter a mesma versão de VERSAO_APP
 // (offline/preparacao.js): é ela que aparece como primeira tela depois de uma atualização.
 // Regra: todas as atualizações do mesmo dia somam na MESMA nota e mantêm o MESMO número de versão.
@@ -12,7 +12,7 @@ export const NOVIDADES = [
       '💬 WhatsApp no computador: ao compartilhar uma viagem, o app abre o WhatsApp Web com a mensagem pronta. É só escolher o contato e enviar.',
       '✉️ Novo e-mail de contato para sugestões: contatogrupodk2@gmail.com.',
       '📱 App Rotas DK² para Android e Windows: o app inteiro vai dentro do programa, abre sem navegador e se atualiza sozinho. Baixe em Configurações e ajuda > Instalar aplicativo.',
-      '✨ Novo lema do Grupo DK² na abertura e no rodapé: “Forjada para mudar seu futuro!”',
+      '✨ Novo lema do Grupo DK² na abertura e no rodapé: “Forjada para mudar o futuro!”',
     ],
   },
   {

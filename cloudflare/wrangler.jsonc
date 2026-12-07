@@ -1,4 +1,4 @@
-// © 2026 Grupo DK² — Planejar Rotas com Checklist. Forjada para mudar seu futuro!
+// © 2026 Grupo DK² — Planejar Rotas com Checklist. Forjada para mudar o futuro!
 // Publica o app em https://grupodk2.com.br/rotas/app/ num Worker SEPARADO do site da empresa.
 // O Worker só responde por /rotas/app/*: o resto do domínio (site do Grupo DK², /kam/) continua no Worker
 // "damp-heart-8280" e nunca é tocado por esta publicação.

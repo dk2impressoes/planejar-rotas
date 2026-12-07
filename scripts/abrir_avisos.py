@@ -1,4 +1,4 @@
-# © 2026 Grupo DK² — Planejar Rotas com Checklist. Forjada para mudar seu futuro!
+# © 2026 Grupo DK² — Planejar Rotas com Checklist. Forjada para mudar o futuro!
 """Abre uma issue no GitHub para cada aviso novo de dados-estado/avisos.md (sem repetir títulos já abertos)
 e fecha as issues de dados cujo aviso não apareceu mais na coleta do dia (problema resolvido).
 Só fecha quando todos os coletores rodaram hoje: se a coleta quebrou no meio, nada é fechado.

@@ -1,4 +1,4 @@
-// © 2026 Grupo DK² — Planejar Rotas com Checklist. Forjada para mudar seu futuro!
+// © 2026 Grupo DK² — Planejar Rotas com Checklist. Forjada para mudar o futuro!
 // Ponte com o app Android "Rotas DK²". Lá, o app roda dentro do próprio programa (sem navegador) e algumas coisas
 // que o navegador faz sozinho (compartilhar, salvar arquivo, imprimir) passam pelo Android. Fora do app, nada muda.
 const ponte = typeof window === 'object' ? window.RotasDK2 : undefined;

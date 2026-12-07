@@ -1,4 +1,4 @@
-# © 2026 Grupo DK² — Planejar Rotas com Checklist. Forjada para mudar seu futuro!
+# © 2026 Grupo DK² — Planejar Rotas com Checklist. Forjada para mudar o futuro!
 """Testes dos coletores sem rede: python -m unittest discover -s testes/coletores -v"""
 import json
 import os

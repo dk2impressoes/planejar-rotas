@@ -1,4 +1,4 @@
-// © 2026 Grupo DK² — Rotas DK² para Android. Forjada para mudar seu futuro!
+// © 2026 Grupo DK² — Rotas DK² para Android. Forjada para mudar o futuro!
 // Entrega ao WhatsApp (ou outro app escolhido) o arquivo da viagem que o Rotas DK² preparou para enviar.
 // Só leitura e só os arquivos da pasta de envio; nenhum outro arquivo do app fica visível.
 package br.com.grupodk2.rotasdk2;

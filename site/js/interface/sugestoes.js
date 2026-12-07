@@ -1,4 +1,4 @@
-// © 2026 Grupo DK² — Planejar Rotas com Checklist. Forjada para mudar seu futuro!
+// © 2026 Grupo DK² — Planejar Rotas com Checklist. Forjada para mudar o futuro!
 // "Enviar sugestão de melhoria": a pessoa escreve a sugestão e envia para a DK² Impressões 3D
 // pelo e-mail (sempre) ou pelo WhatsApp (quando WHATSAPP_SUGESTOES estiver preenchido).
 // Formato do WhatsApp: só dígitos, com 55 e DDD. Exemplo: '5511912345678'.

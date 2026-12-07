@@ -1,4 +1,4 @@
-// © 2026 Grupo DK² — Planejar Rotas com Checklist. Forjada para mudar seu futuro!
+// © 2026 Grupo DK² — Planejar Rotas com Checklist. Forjada para mudar o futuro!
 // Tela 6: Revisão (Seção 2) e roteiro impresso.
 import { el, botao, selo, reais, km, litros, campo, recolhido, anunciar, lerDinheiro, formatarDinheiro, configurarCampoDinheiro } from './dom.js';
 import { formatarDataHora, formatarDuracao } from '../dominio/tempo.js';

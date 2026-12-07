@@ -1,4 +1,4 @@
-// © 2026 Grupo DK² — Planejar Rotas com Checklist. Forjada para mudar seu futuro!
+// © 2026 Grupo DK² — Planejar Rotas com Checklist. Forjada para mudar o futuro!
 // Termos de Uso e Aviso de Privacidade (versão 1.0, 24/11/2026). Texto do Grupo DK², ajustado ao que o app faz.
 // Ao mudar o texto, suba VERSAO_TERMOS: o app pede novo aceite a todos.
 import { el } from './dom.js';

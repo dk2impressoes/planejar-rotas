@@ -1,4 +1,4 @@
-// © 2026 Grupo DK² — Rotas DK² para Android. Forjada para mudar seu futuro!
+// © 2026 Grupo DK² — Rotas DK² para Android. Forjada para mudar o futuro!
 // Os arquivos do app no celular: a primeira cópia sai do APK; depois, versões novas e os dados do dia vêm do
 // endereço publicado, um arquivo por vez, e só entram se o SHA-256 bater com o manifesto (igual ao programa do Windows).
 package br.com.grupodk2.rotasdk2;

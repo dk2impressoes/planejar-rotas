@@ -1,4 +1,4 @@
-// © 2026 Grupo DK² — Planejar Rotas com Checklist. Forjada para mudar seu futuro!
+// © 2026 Grupo DK² — Planejar Rotas com Checklist. Forjada para mudar o futuro!
 // Consultas com espera máxima, nova tentativa, intervalo mínimo e disjuntor (Seção 9.3).
 
 const estados = new Map();

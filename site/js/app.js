@@ -1,4 +1,4 @@
-// © 2026 Grupo DK² — Planejar Rotas com Checklist. Forjada para mudar seu futuro!
+// © 2026 Grupo DK² — Planejar Rotas com Checklist. Forjada para mudar o futuro!
 // Controlador do app: primeira abertura, assistente, rotas, preparação e menu.
 import { el, botao, limpar, rotularTabelas, escrever, anunciar, selo, campo, recolhido, explicar } from './interface/dom.js';
 import { vistaPainel, vistaOutrosGastos } from './interface/painel.js';
@@ -1015,9 +1015,6 @@ async function vistaBaixar() {
       link('planejar-rotas-windows.exe', 'Rotas DK2 - INSTALAR no Windows.exe', '⬇ Baixar o Rotas DK² para Windows'),
       el('p', { class: 'ajuda' }, 'Abra o arquivo baixado e toque em "Sim". Se aparecer "O Windows protegeu o computador": "Mais informações" → "Executar assim mesmo".'),
       el('p', { class: 'ajuda' }, 'Sem baixar nada: no Edge ou no Chrome, abra este site e toque no ícone "Instalar" na barra de endereço (ou em ⋯ → Aplicativos → Instalar este site como aplicativo).')),
-    el('section', { class: 'cartao baixar' },
-      el('h2', {}, '📄 Guia simples (PDF)'),
-      link('planejar-rotas-guia.pdf', 'Planejar Rotas - Guia como manter online.pdf', '⬇ Baixar o guia', 'botao secundario largo')),
     botao('← Minhas viagens', () => { estado.vista = 'inicio'; render({ trocaDeTela: true }); }, { classe: 'secundario' }));
 }
 
@@ -1046,7 +1043,7 @@ function vistaSobre() {
     el('div', { class: 'cartao sobre-dk2' },
       el('img', { src: 'icons/abertura-dk2.jpg', alt: 'Logo do Grupo DK².', width: 240, height: 269 }),
       el('p', {}, 'Planejar Rotas com Checklist foi idealizado e desenvolvido pelo ', el('strong', {}, 'Grupo DK²'), '.'),
-      el('p', { class: 'assinatura' }, '© 2026 Grupo DK² — Forjada para mudar seu futuro!')));
+      el('p', { class: 'assinatura' }, '© 2026 Grupo DK² — Forjada para mudar o futuro!')));
 }
 
 function lugaresUsados() {

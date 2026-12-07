@@ -1,4 +1,4 @@
-// © 2026 Grupo DK² — Planejar Rotas com Checklist. Forjada para mudar seu futuro!
+// © 2026 Grupo DK² — Planejar Rotas com Checklist. Forjada para mudar o futuro!
 // Tempo e itinerário (Seção 3). Instantes em UTC (ISO 8601) + fuso IANA separado.
 
 export const FUSO_PADRAO = 'America/Sao_Paulo';

@@ -1,4 +1,4 @@
-// © 2026 Grupo DK² — Planejar Rotas com Checklist. Forjada para mudar seu futuro!
+// © 2026 Grupo DK² — Planejar Rotas com Checklist. Forjada para mudar o futuro!
 // Combustível e abastecimento (Seção 4). Precisão completa; arredondar só na exibição.
 import { SITUACAO, piorSituacao } from './situacao.js';
 
