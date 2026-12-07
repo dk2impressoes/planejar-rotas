@@ -1,8 +1,8 @@
 {
   "versao_app": "13.12.0",
   "versao_conjunto": "2026.12.07-9650bfb4e1c6",
-  "cache_app": "app-v13.12.0-3ddd3b30e89a",
-  "gerado_em": "2026-12-07T00:23:21Z",
+  "cache_app": "app-v13.12.0-21aad96b89fe",
+  "gerado_em": "2026-12-07T00:50:45Z",
   "arquivos": [
     {
       "caminho": "dados/anp.json",
@@ -157,8 +157,8 @@
     {
       "caminho": "js/app.js",
       "tipo": "app",
-      "tamanho": 98743,
-      "sha256": "c72ab2552a7c4e9df77223d04c5746c474eeeb350d0cf5c3ad8639820e0df3d0"
+      "tamanho": 98777,
+      "sha256": "14cedfef9c73ca92c1d1939be53c82aca76cd258069814cd1a7f5ea7a4f4f6a1"
     },
     {
       "caminho": "js/armazenamento/db.js",
@@ -301,8 +301,8 @@
     {
       "caminho": "js/interface/novidades.js",
       "tipo": "app",
-      "tamanho": 11127,
-      "sha256": "dd1120082e8d5dac16726a91e482951370121d0b19c66711602e77cb4089ada3"
+      "tamanho": 11316,
+      "sha256": "7ffe657c5d2fd9745ebbdd09b0d081740cdb1e72789d8e61f483fe43aa4eabe7"
     },
     {
       "caminho": "js/interface/painel.js",

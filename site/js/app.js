@@ -982,14 +982,15 @@ function vistaDados() {
 }
 
 // ---------- Baixar e instalar (para quem não tem prática: um botão por aparelho) ----------
-const SITE_PUBLICADO = 'https://dk2impressoes.github.io/planejar-rotas/';
+// Os instaladores ficam no domínio do Grupo DK², ao lado do app.
+const BAIXAR = 'https://grupodk2.com.br/rotas/baixar/';
 let pedidoInstalacao = null; // aviso do navegador "pode instalar este app" (Android/Chrome/Edge)
 addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); pedidoInstalacao = e; if (estado.vista === 'baixar') render(); });
 
 async function vistaBaixar() {
-  // No site os arquivos estão ao lado; no programa do Windows (localhost) vêm do site publicado.
-  const noSite = location.origin + location.pathname.replace(/[^/]*$/, '') === SITE_PUBLICADO;
-  const base = noSite ? 'baixar/' : `${SITE_PUBLICADO}baixar/`;
+  // No domínio os arquivos estão no mesmo site; fora dele (programa do Windows, testes) vêm do domínio.
+  const noSite = location.origin === new URL(BAIXAR).origin;
+  const base = noSite ? new URL(BAIXAR).pathname : BAIXAR;
   const existe = async (arq) => { try { return (await fetch(base + arq, { method: 'HEAD', cache: 'no-store' })).ok; } catch { return false; } };
   const temApk = online() && await existe('planejar-rotas-android.apk');
   const link = (arq, nome, texto, classe = 'botao largo') => el('a', { class: classe, href: base + arq, download: noSite ? nome : null, rel: 'noopener' }, texto);
@@ -1002,7 +1003,7 @@ async function vistaBaixar() {
     el('section', { class: 'cartao baixar' },
       el('h2', {}, '📱 Celular Android'),
       pedidoInstalacao ? botao('📲 Instalar neste celular agora', async () => { pedidoInstalacao.prompt(); await pedidoInstalacao.userChoice; pedidoInstalacao = null; render(); }, { classe: 'largo' }) : null,
-      temApk ? link('planejar-rotas-android.apk', 'Planejar Rotas - INSTALAR no Android.apk', '⬇ Baixar o app para Android (APK)') : null,
+      temApk ? link('planejar-rotas-android.apk', 'Rotas DK2 - INSTALAR no Android.apk', '⬇ Baixar o app Rotas DK² para Android (APK)') : null,
       el('p', { class: 'ajuda' }, temApk
         ? 'Depois de baixar, toque no arquivo. Se o celular pedir, permita "instalar apps desta fonte".'
         : 'No Chrome: toque em ⋮ (canto de cima) e depois em "Instalar app" ou "Adicionar à tela inicial".')),
@@ -1011,7 +1012,7 @@ async function vistaBaixar() {
       el('p', {}, 'No Safari: toque em Compartilhar (quadrado com seta para cima) e depois em "Adicionar à Tela de Início".')),
     el('section', { class: 'cartao baixar' },
       el('h2', {}, '💻 Computador Windows'),
-      link('planejar-rotas-windows.exe', 'Planejar Rotas - INSTALAR no Windows.exe', '⬇ Baixar para Windows'),
+      link('planejar-rotas-windows.exe', 'Rotas DK2 - INSTALAR no Windows.exe', '⬇ Baixar o Rotas DK² para Windows'),
       el('p', { class: 'ajuda' }, 'Abra o arquivo baixado e toque em "Sim". Se aparecer "O Windows protegeu o computador": "Mais informações" → "Executar assim mesmo".'),
       el('p', { class: 'ajuda' }, 'Sem baixar nada: no Edge ou no Chrome, abra este site e toque no ícone "Instalar" na barra de endereço (ou em ⋯ → Aplicativos → Instalar este site como aplicativo).')),
     el('section', { class: 'cartao baixar' },

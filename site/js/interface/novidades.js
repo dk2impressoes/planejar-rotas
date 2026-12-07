@@ -11,6 +11,7 @@ export const NOVIDADES = [
     itens: [
       '💬 WhatsApp no computador: ao compartilhar uma viagem, o app abre o WhatsApp Web com a mensagem pronta. É só escolher o contato e enviar.',
       '✉️ Novo e-mail de contato para sugestões: contatogrupodk2@gmail.com.',
+      '📱 App Rotas DK² para Android e Windows: o app inteiro vai dentro do programa, abre sem navegador e se atualiza sozinho. Baixe em Configurações e ajuda > Instalar aplicativo.',
       '✨ Novo lema do Grupo DK² na abertura e no rodapé: “Forjada para mudar seu futuro!”',
     ],
   },
