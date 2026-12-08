@@ -1,8 +1,8 @@
 {
   "versao_app": "13.12.0",
-  "versao_conjunto": "2026.12.07-17a490bb72ad",
+  "versao_conjunto": "2026.12.08-aca9d478e6f4",
   "cache_app": "app-v13.12.0-f0fd1ae28a36",
-  "gerado_em": "2026-12-07T10:33:41Z",
+  "gerado_em": "2026-12-08T10:24:05Z",
   "arquivos": [
     {
       "caminho": "dados/anp.json",
@@ -22,14 +22,14 @@
       "caminho": "dados/feriados.json",
       "tipo": "dados",
       "tamanho": 3291,
-      "sha256": "4c0553389bf88c4262e8f13254258e3f9f36cfdbcc2ac6d9446568463d330f32",
+      "sha256": "556813df94b4c4d95f68a46456efb6da9c040e62135911ed4ad74876ff549ece",
       "esquema": "esquemas/feriados.schema.json"
     },
     {
       "caminho": "dados/pedagios.json",
       "tipo": "dados",
       "tamanho": 809965,
-      "sha256": "206ddf1d80af26eede7cd807798ceaeaf92e61214abfa3c000df493cf4cd41b9",
+      "sha256": "111f0f28bb2005df98344e59737a26abd1e0cf3492fcd613861243516635a9e1",
       "esquema": "esquemas/pedagios.schema.json"
     },
     {
@@ -43,7 +43,7 @@
       "caminho": "dados/rodizio-suspensoes.json",
       "tipo": "dados",
       "tamanho": 254,
-      "sha256": "cdf6d06fafb1788abf18744c2578139e3dd557a44c3631317aa455e64fcb6f7b",
+      "sha256": "987bf38f6510982e0628e7c270f9463e9f854c079b7931059de02de557f7a740",
       "esquema": "esquemas/rodizio-suspensoes.schema.json"
     },
     {
