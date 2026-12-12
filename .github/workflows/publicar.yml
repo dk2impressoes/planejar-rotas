@@ -1,13 +1,10 @@
-name: Publicar no GitHub Pages
+# © 2026 Grupo DK² — Planejar Rotas com Checklist. Forjada para mudar o futuro!
+# Publica no GitHub Pages só a página de passagem do endereço antigo para https://grupodk2.com.br/rotas/app/.
+name: Publicar a página de passagem
 on:
   push:
     branches: [main]
   workflow_dispatch:
-  workflow_call:          # chamado por atualizar-dados.yml depois de gravar as bases novas
-    inputs:
-      ref:
-        type: string
-        required: false
 permissions:
   contents: read
   pages: write
@@ -23,42 +20,11 @@ jobs:
       url: ${{ steps.deploy.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
-        with:
-          ref: ${{ inputs.ref || github.sha }}   # pega o commit novo das bases, não o que disparou
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.12'
-      - name: Validar bases
-        run: python scripts/validar_dados.py
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '22'
-      - name: Testes
-        run: npm i --no-save playwright@1.47.2 && npx playwright install --with-deps chromium && node testes/executar-ci.mjs
-      - name: Gerar manifesto (versão do cache e SHA-256)
-        run: python scripts/gerar_manifesto.py site
+      - name: Montar a pasta publicada
+        run: mkdir publicar && cp -r index.html passagem.js sw.js favicon.ico .nojekyll js publicar/
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: site   # somente a pasta pública
-      - name: Esperar o GitHub registrar o pacote do site
-        run: sleep 30   # sem a espera, o deploy-pages às vezes não acha o pacote recém-enviado (02/12/2026)
+          path: publicar
       - id: deploy
         uses: actions/deploy-pages@v4
-      # Domínio do Grupo DK² (grupodk2.com.br/rotas/app/): só publica se o segredo CLOUDFLARE_API_TOKEN existir.
-      # Usa um Worker só do app (cloudflare/wrangler.jsonc); o site da empresa e o /kam/ não são tocados.
-      - name: Publicar também em grupodk2.com.br/rotas/app/
-        env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          WRANGLER_SEND_METRICS: 'false'
-        run: |
-          if [ -z "$CLOUDFLARE_API_TOKEN" ]; then echo "Sem o segredo CLOUDFLARE_API_TOKEN: o domínio não foi atualizado."; exit 0; fi
-          mkdir -p publicar-cloudflare/rotas/app
-          rsync -a --exclude baixar/ site/ publicar-cloudflare/rotas/app/
-          npx --yes wrangler@4 deploy --config cloudflare/wrangler.jsonc
-          for i in 1 2 3 4 5 6; do
-            no_ar=$(curl -s "https://grupodk2.com.br/rotas/app/dados/manifesto.json?v=$RANDOM$i" | sha256sum | cut -d' ' -f1)
-            [ "$no_ar" = "$(sha256sum < site/dados/manifesto.json | cut -d' ' -f1)" ] && { echo "Domínio atualizado."; exit 0; }
-            sleep 10
-          done
-          echo "::error::O manifesto no domínio não ficou igual ao publicado."; exit 1
